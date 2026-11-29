@@ -246,6 +246,34 @@ button {
   font-size: 1.2rem;
   color: var(--color-text);
   flex-shrink: 0;
+  text-decoration: none;
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  text-align: left;
+}
+
+.brand-name {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1.2rem;
+  line-height: 1.2;
+  color: inherit;
+  letter-spacing: -0.01em;
+}
+
+.brand-subtext {
+  font-family: var(--font-body);
+  font-size: clamp(0.75rem, 0.72rem + 0.25vw, 0.8125rem);
+  font-weight: 500;
+  line-height: 1.2;
+  color: #64748b;
+  letter-spacing: 0.01em;
+  margin-top: 1px;
 }
 
 .brand-tile {
