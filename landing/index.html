@@ -115,6 +115,7 @@
             </ul>
           </li>
           <li><a href="#how-it-works" class="nav-link">How it works</a></li>
+          <li><a href="#documentation" class="nav-link">Docs</a></li>
           <li><a href="#faqs" class="nav-link">FAQs</a></li>
         </ul>
 
@@ -676,7 +677,105 @@
       </div>
     </section>
 
-    <!-- 6. FAQ -->
+    <!-- 6. DOCUMENTATION -->
+    <section class="section docs-section" id="documentation" aria-labelledby="documentation-title">
+      <div class="container docs-container">
+        <div class="section-header reveal">
+          <h2 class="section-title" id="documentation-title">Documentation</h2>
+          <p class="section-subtitle">
+            A short guide to the trading system, its risk behavior, companion apps, and setup.
+          </p>
+        </div>
+
+        <div class="docs-accordion" data-docs-accordion>
+          <article class="docs-item">
+            <h3 class="docs-heading">
+              <button class="docs-trigger" type="button" id="docs-trigger-overview" aria-expanded="true" aria-controls="docs-panel-overview">
+                <span>Overview</span><span class="docs-chevron" aria-hidden="true">+</span>
+              </button>
+            </h3>
+            <div class="docs-panel" id="docs-panel-overview" role="region" aria-labelledby="docs-trigger-overview">
+              <p>Institutional EA is an automated trading system for MetaTrader 5 (MT5). A Python trading engine analyzes market data and, when enabled, sends and manages orders through MT5. A Windows companion provides setup, monitoring, and controls, while the Android companion provides read-only monitoring after pairing.</p>
+              <p>The engine’s approved trading universe currently includes XAUUSD (gold) and BTCUSD (Bitcoin). Broker-specific symbol names may differ. The desktop companion, MT5 terminal, and engine work together on the Windows computer where the trading connection is configured.</p>
+            </div>
+          </article>
+
+          <article class="docs-item">
+            <h3 class="docs-heading">
+              <button class="docs-trigger" type="button" id="docs-trigger-lifecycle" aria-expanded="false" aria-controls="docs-panel-lifecycle">
+                <span>How it works</span><span class="docs-chevron" aria-hidden="true">+</span>
+              </button>
+            </h3>
+            <div class="docs-panel" id="docs-panel-lifecycle" role="region" aria-labelledby="docs-trigger-lifecycle" hidden>
+              <ol>
+                <li>The engine reads MT5 prices and price history, then reviews market structure and liquidity across chart intervals. Liquidity refers to areas where orders may cluster; market structure describes how price is moving.</li>
+                <li>When a setup qualifies, pre-trade checks review the account, proposed size, and order details before requesting an entry through MT5.</li>
+                <li>Where the active strategy allows, related entries may be layered around an existing position. Protective stop-loss and take-profit levels are tracked with the position.</li>
+                <li>Open positions are monitored as prices change. A position can exit at its stop-loss, take-profit, or strategy exit condition; MT5 provides the authoritative order and position state.</li>
+              </ol>
+            </div>
+          </article>
+
+          <article class="docs-item">
+            <h3 class="docs-heading">
+              <button class="docs-trigger" type="button" id="docs-trigger-risk" aria-expanded="false" aria-controls="docs-panel-risk">
+                <span>Engine &amp; risk</span><span class="docs-chevron" aria-hidden="true">+</span>
+              </button>
+            </h3>
+            <div class="docs-panel" id="docs-panel-risk" role="region" aria-labelledby="docs-trigger-risk" hidden>
+              <p>The strategy combines multi-timeframe market-structure and liquidity analysis with concepts such as price imbalances and order blocks. It evaluates configured trading symbols and uses broader chart context to assess potential entries.</p>
+              <p>PortfolioRiskEngine tracks account equity, daily loss, and drawdown (a decline from an equity reference), and evaluates order permissions. In the current implementation, daily loss is recorded as a metric; daily loss by itself does not trigger an alert, reduce position size, or block entries. A separate drawdown-throttle helper exists in the repository but is not connected to the active order flow. Other risk checks and account-profile drawdown controls remain in effect.</p>
+              <p>Position size is calculated from trade and account information, then adjusted to the broker’s permitted volume increments and checked before an order is sent. Estimates cannot guarantee the eventual fill price or loss.</p>
+            </div>
+          </article>
+
+          <article class="docs-item">
+            <h3 class="docs-heading">
+              <button class="docs-trigger" type="button" id="docs-trigger-features" aria-expanded="false" aria-controls="docs-panel-features">
+                <span>Features</span><span class="docs-chevron" aria-hidden="true">+</span>
+              </button>
+            </h3>
+            <div class="docs-panel" id="docs-panel-features" role="region" aria-labelledby="docs-trigger-features" hidden>
+              <p>The Manual Trade Guardian can identify eligible positions opened manually and assess protective actions. When enabled, its selected mode determines whether it observes and alerts, applies a stop-loss, or performs broader management that may include take-profit levels and exits. Existing user levels and ownership safeguards affect what it changes.</p>
+              <p>The Windows companion monitors the MT5 connection, positions, activity, and event logs, and provides operational controls. The Android companion displays selected monitoring information but cannot start or control trading. The desktop companion can show a verified update notice when signed release information is available.</p>
+            </div>
+          </article>
+
+          <article class="docs-item">
+            <h3 class="docs-heading">
+              <button class="docs-trigger" type="button" id="docs-trigger-performance" aria-expanded="false" aria-controls="docs-panel-performance">
+                <span>Performance</span><span class="docs-chevron" aria-hidden="true">+</span>
+              </button>
+            </h3>
+            <div class="docs-panel" id="docs-panel-performance" role="region" aria-labelledby="docs-trigger-performance" hidden>
+              <p>The project contains historical backtest and simulation reports. Their results depend on the data and assumptions used, and should not be read as a forecast of live trading results.</p>
+              <p>Reported validation methods use chronological training and validation periods plus a held-back out-of-sample period. Simulations model market costs and execution effects such as bid/ask spread, fees, price slippage, delays, requotes, partial fills, and broker rejections. Reports also track trade outcomes, drawdown, execution timing, and transaction costs. Real markets and fills can differ from simulated conditions.</p>
+            </div>
+          </article>
+
+          <article class="docs-item">
+            <h3 class="docs-heading">
+              <button class="docs-trigger" type="button" id="docs-trigger-setup" aria-expanded="false" aria-controls="docs-panel-setup">
+                <span>Quick setup</span><span class="docs-chevron" aria-hidden="true">+</span>
+              </button>
+            </h3>
+            <div class="docs-panel" id="docs-panel-setup" role="region" aria-labelledby="docs-trigger-setup" hidden>
+              <ol>
+                <li>For the Windows desktop companion, use a 64-bit Windows 10 or 11 computer with MetaTrader 5 installed. The installer includes the companion runtime; you do not need to install Python separately.</li>
+                <li>Install and open the Windows companion, sign in if prompted, and select the MT5 setup wizard for your terminal.</li>
+                <li>Follow the wizard to install and attach the bridge Expert Advisor (the connector between MT5 and the engine) to a chart. Check that MT5 and the companion report a healthy connection.</li>
+                <li>Confirm the intended account and symbol availability, allow the engine to load market history, and verify status and event logs. The checked-in configuration starts in demo mode with live trading disabled.</li>
+                <li>For mobile monitoring, use Android 7.0 or later, install the Android app, and pair it with the desktop. Mobile access is read-only.</li>
+              </ol>
+            </div>
+          </article>
+        </div>
+
+        <p class="docs-risk-disclosure">Risk disclosure: Trading involves risk of loss. Past performance does not guarantee future results. Institutional EA is software, not financial advice.</p>
+      </div>
+    </section>
+
+    <!-- 7. FAQ -->
     <section class="section faq-section" id="faqs">
       <div class="container faq-container">
         <div class="section-header reveal">
@@ -800,6 +899,7 @@
           <ul>
             <li><a href="#home">Home</a></li>
             <li><a href="#how-it-works">How it works</a></li>
+            <li><a href="#documentation">Documentation</a></li>
             <li><a href="#faqs">FAQs</a></li>
           </ul>
         </div>

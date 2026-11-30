@@ -517,6 +517,26 @@ const PLATFORM_EXT_LABELS = {
   }
 
   /**
+   * Documentation accordion. Native buttons provide Enter/Space keyboard support.
+   */
+  function initDocsAccordion() {
+    const triggers = document.querySelectorAll(".docs-trigger");
+
+    triggers.forEach((trigger) => {
+      trigger.addEventListener("click", () => {
+        const expanded = trigger.getAttribute("aria-expanded") === "true";
+        const panelId = trigger.getAttribute("aria-controls");
+        const panel = panelId ? document.getElementById(panelId) : null;
+
+        trigger.setAttribute("aria-expanded", String(!expanded));
+        if (panel) {
+          panel.hidden = expanded;
+        }
+      });
+    });
+  }
+
+  /**
    * Subtle scroll-reveal animations using IntersectionObserver
    */
   function initScrollReveal() {
@@ -614,6 +634,7 @@ const PLATFORM_EXT_LABELS = {
     initNavigation();
     initDeviceTabs();
     initAccordion();
+    initDocsAccordion();
     initScrollReveal();
     loadLatestRelease();
   });
