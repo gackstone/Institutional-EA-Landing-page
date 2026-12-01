@@ -49,6 +49,17 @@ const PLATFORM_EXT_LABELS = {
     });
   }
 
+  function applyConfiguredVersionLabels() {
+    const config = window.IEAReleases && window.IEAReleases.DOWNLOAD_CONFIG;
+    if (!config) return;
+
+    document.querySelectorAll("[data-download-version]").forEach((el) => {
+      const platform = el.getAttribute("data-download-version");
+      const version = config[platform] && config[platform].version;
+      if (version) el.textContent = version;
+    });
+  }
+
   function ensureBadge(el, text, isDropdown) {
     const cls = isDropdown ? "badge-soon" : "store-badge-soon";
     let badge = el.querySelector(`.${cls}`);
@@ -88,9 +99,22 @@ const PLATFORM_EXT_LABELS = {
   function applyReleaseToUI(release) {
     const releasesApi = window.IEAReleases;
     const platforms = release && release.platforms ? release.platforms : {};
+    const downloadConfig = releasesApi && releasesApi.DOWNLOAD_CONFIG;
+    applyConfiguredVersionLabels();
 
     PLATFORM_KEYS.forEach((platform) => {
-      const entry = platforms[platform] || { available: false, url: null, name: null, size: null };
+      const releaseEntry = platforms[platform] || { available: false, url: null, name: null, size: null };
+      const configured = downloadConfig && downloadConfig[platform];
+      const entry = configured
+        ? {
+            ...releaseEntry,
+            available: true,
+            url: configured.url,
+            name: configured.assetName,
+            tagName: configured.tag,
+            version: configured.version,
+          }
+        : releaseEntry;
       const isAvailable = Boolean(entry.available && entry.url);
       activePlatformUrls[platform] = isAvailable ? entry.url : null;
 
@@ -102,7 +126,7 @@ const PLATFORM_EXT_LABELS = {
         if (isAvailable) {
           el.setAttribute("href", entry.url);
           if (platform === "android") {
-            el.setAttribute("download", entry.name || "InstitutionalEA.apk");
+            el.setAttribute("download", entry.name);
           }
           el.setAttribute("target", "_blank");
           el.setAttribute("rel", "noopener noreferrer");
@@ -111,7 +135,7 @@ const PLATFORM_EXT_LABELS = {
           el.classList.remove("is-disabled");
 
           const sizeText = releasesApi ? releasesApi.formatBytes(entry.size) : "";
-          const versionTag = release && release.tagName ? ` ${release.tagName}` : "";
+          const versionTag = entry.tagName ? ` ${entry.tagName}` : release && release.tagName ? ` ${release.tagName}` : "";
           el.setAttribute(
             "title",
             `Download ${entry.name || platform}${versionTag}${sizeText ? ` (${sizeText})` : ""}`
@@ -126,12 +150,13 @@ const PLATFORM_EXT_LABELS = {
               meta.className = "dropdown-meta";
               el.appendChild(meta);
             }
-            meta.textContent = PLATFORM_EXT_LABELS[platform];
+            meta.textContent = `${PLATFORM_EXT_LABELS[platform]} · v${entry.version || ""}`.trim();
           }
         } else {
           el.removeAttribute("href");
           el.removeAttribute("target");
           el.removeAttribute("rel");
+          el.removeAttribute("download");
           el.setAttribute("aria-disabled", "true");
           el.setAttribute("tabindex", "-1");
           el.classList.add("is-disabled");

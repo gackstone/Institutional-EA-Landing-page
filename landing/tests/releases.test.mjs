@@ -179,7 +179,7 @@ test("DOWNLOAD_URLS matches exact official GitHub URLs and buildFallbackRelease 
   );
   assert.equal(
     releases.DOWNLOAD_URLS.android,
-    "https://github.com/gackstone/Institutional-EA/releases/latest/download/InstitutionalEA.apk"
+    "https://github.com/gackstone/Institutional-EA/releases/download/android-v1.3.9/institutional-ea-android.apk"
   );
   assert.equal(
     releases.DOWNLOAD_URLS.checksums,
@@ -198,6 +198,21 @@ test("DOWNLOAD_URLS matches exact official GitHub URLs and buildFallbackRelease 
   assert.equal(fallback.platforms.android.url, releases.DOWNLOAD_URLS.android);
   assert.equal(fallback.platforms.ios.available, false);
   assert.equal(fallback.platforms.ios.url, null);
+});
+
+test("platform download config pins public Windows and Android release versions and assets", () => {
+  assert.deepEqual(releases.DOWNLOAD_CONFIG.windows, {
+    version: "1.3.9",
+    tag: "v1.3.9",
+    assetName: "InstitutionalEA-Setup.exe",
+    url: "https://github.com/gackstone/Institutional-EA/releases/latest/download/InstitutionalEA-Setup.exe",
+  });
+  assert.deepEqual(releases.DOWNLOAD_CONFIG.android, {
+    version: "1.3.9",
+    tag: "android-v1.3.9",
+    assetName: "institutional-ea-android.apk",
+    url: "https://github.com/gackstone/Institutional-EA/releases/download/android-v1.3.9/institutional-ea-android.apk",
+  });
 });
 
 test("Regression: Windows & Android resolver selects canonical installers over older or debug assets appearing first", () => {
@@ -265,6 +280,11 @@ test("landing/index.html and landing/js/main.js contain no hardcoded releases/la
   assert.equal(mainJs.includes("releases/latest/download/"), false);
   assert.equal(html.includes('id="release-status"'), false);
   assert.match(html, /js\/releases\.js/);
+  assert.match(html, /class="android-install-note"/);
+  assert.match(html, /data-download-version="windows"/);
+  assert.match(html, /data-download-version="android"/);
+  assert.match(mainJs, /el\.setAttribute\("download", entry\.name\)/);
+  assert.match(mainJs, /el\.setAttribute\("rel", "noopener noreferrer"\)/);
 });
 
 test("Windows SmartScreen help config flag and markup are wired without hardcoded release URLs", () => {

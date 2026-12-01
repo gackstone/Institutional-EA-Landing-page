@@ -223,7 +223,8 @@
               class="store-btn is-disabled is-loading"
               data-link="android"
               data-os="android"
-              download="InstitutionalEA.apk"
+              download
+              rel="noopener"
               aria-disabled="true"
               tabindex="-1"
             >
@@ -275,6 +276,9 @@
                 aria-controls="windows-install-help"
               >See steps</a>
             </span>
+          </p>
+          <p class="android-install-note">
+            Download Android <span data-download-version="android"></span>, allow <strong>Install unknown apps</strong> for your browser, then open the APK. If Android says <strong>App not installed</strong>, uninstall any older version first; the signing key changed.
           </p>
 
           <div
@@ -634,7 +638,7 @@
                 </div>
                 <div>
                   <h3>Android and iOS</h3>
-                  <p>Available as an Android APK today, with iOS support coming soon.</p>
+                  <p>Available as Android APK <span data-download-version="android"></span> today, with iOS support coming soon.</p>
                 </div>
               </div>
             </div>
@@ -765,7 +769,7 @@
                 <li>Install and open the Windows companion, sign in if prompted, and select the MT5 setup wizard for your terminal.</li>
                 <li>Follow the wizard to install and attach the bridge Expert Advisor (the connector between MT5 and the engine) to a chart. Check that MT5 and the companion report a healthy connection.</li>
                 <li>Confirm the intended account and symbol availability, allow the engine to load market history, and verify status and event logs. The checked-in configuration starts in demo mode with live trading disabled.</li>
-                <li>For mobile monitoring, use Android 7.0 or later, install the Android app, and pair it with the desktop. Mobile access is read-only.</li>
+                <li>For mobile monitoring, use Android 7.0 or later, download the <a data-link="android">Android APK v<span data-download-version="android"></span></a>, allow your browser to install unknown apps, and open the file. If Android says the app is not installed, uninstall the older version first because the signing key changed. Then pair the app with the desktop. Mobile access is read-only.</li>
               </ol>
             </div>
           </article>
@@ -803,7 +807,7 @@
             </h3>
             <div class="faq-panel" id="faq-panel-1" role="region" aria-labelledby="faq-btn-1" hidden>
               <p>
-                Use Windows or macOS if you want the full companion dashboard with interactive charts and Start / Pause / Stop controls. Use Android (and iOS once available) for read-only monitoring on mobile.
+                Use Windows or macOS if you want the full companion dashboard with interactive charts and Start / Pause / Stop controls. Use the <a data-link="android">Android APK v<span data-download-version="android"></span></a> for read-only monitoring on mobile; iOS support is coming soon.
               </p>
             </div>
           </div>
@@ -901,6 +905,8 @@
             <li><a href="#how-it-works">How it works</a></li>
             <li><a href="#documentation">Documentation</a></li>
             <li><a href="#faqs">FAQs</a></li>
+            <li><a data-link="windows">Windows installer v<span data-download-version="windows"></span></a></li>
+            <li><a data-link="android">Android APK v<span data-download-version="android"></span></a></li>
           </ul>
         </div>
       </div>
@@ -914,7 +920,7 @@
     </div>
   </footer>
 
-  <script src="js/releases.js?v=1.3.5" defer></script>
-  <script src="js/main.js?v=1.3.5" defer></script>
+  <script src="js/releases.js?v=downloads-2" defer></script>
+  <script src="js/main.js?v=downloads-2" defer></script>
 </body>
 </html>
