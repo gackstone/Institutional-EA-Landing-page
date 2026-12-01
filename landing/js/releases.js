@@ -18,17 +18,27 @@
   const REPO_NAME = "Institutional-EA";
   const RELEASES_API_URL = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest`;
 
+  const DOWNLOAD_CONFIG = Object.freeze({
+    windows: Object.freeze({
+      version: "1.3.9",
+      tag: "v1.3.9",
+      assetName: "InstitutionalEA-Setup.exe",
+      url: "https://github.com/gackstone/Institutional-EA/releases/latest/download/InstitutionalEA-Setup.exe",
+    }),
+    android: Object.freeze({
+      version: "1.3.9",
+      tag: "android-v1.3.9",
+      assetName: "institutional-ea-android.apk",
+      url: "https://github.com/gackstone/Institutional-EA/releases/download/android-v1.3.9/institutional-ea-android.apk",
+    }),
+  });
+
   const DOWNLOAD_URLS = Object.freeze({
-    windows:
-      "https://github.com/gackstone/Institutional-EA/releases/latest/download/InstitutionalEA-Setup.exe",
-    macos:
-      "https://github.com/gackstone/Institutional-EA/releases/latest/download/InstitutionalEA.dmg",
-    android:
-      "https://github.com/gackstone/Institutional-EA/releases/latest/download/InstitutionalEA.apk",
-    checksums:
-      "https://github.com/gackstone/Institutional-EA/releases/latest/download/SHA256SUMS.txt",
-    releases:
-      "https://github.com/gackstone/Institutional-EA/releases",
+    windows: DOWNLOAD_CONFIG.windows.url,
+    macos: "https://github.com/gackstone/Institutional-EA/releases/latest/download/InstitutionalEA.dmg",
+    android: DOWNLOAD_CONFIG.android.url,
+    checksums: "https://github.com/gackstone/Institutional-EA/releases/latest/download/SHA256SUMS.txt",
+    releases: "https://github.com/gackstone/Institutional-EA/releases",
   });
 
   const CACHE_KEY = "iea_latest_release_v4";
@@ -126,7 +136,7 @@
     const androidApkAsset = pickAsset(
       assets,
       ".apk",
-      [/^InstitutionalEA\.apk$/i, /^InstitutionalEA-[\d.]+\.apk$/i],
+      [/^institutional-ea-android\.apk$/i, /^InstitutionalEA\.apk$/i, /^InstitutionalEA-[\d.]+\.apk$/i],
       [/debug/i]
     );
 
@@ -188,9 +198,11 @@
         windows: {
           available: true,
           verified: false,
-          url: DOWNLOAD_URLS.windows,
-          name: "InstitutionalEA-Setup.exe",
+          url: DOWNLOAD_CONFIG.windows.url,
+          name: DOWNLOAD_CONFIG.windows.assetName,
           size: null,
+          tagName: DOWNLOAD_CONFIG.windows.tag,
+          version: DOWNLOAD_CONFIG.windows.version,
         },
         macos: {
           available: true,
@@ -202,9 +214,11 @@
         android: {
           available: true,
           verified: false,
-          url: DOWNLOAD_URLS.android,
-          name: "InstitutionalEA.apk",
+          url: DOWNLOAD_CONFIG.android.url,
+          name: DOWNLOAD_CONFIG.android.assetName,
           size: null,
+          tagName: DOWNLOAD_CONFIG.android.tag,
+          version: DOWNLOAD_CONFIG.android.version,
           aabUrl: null,
           aabName: null,
         },
@@ -385,6 +399,7 @@
     REPO_OWNER,
     REPO_NAME,
     RELEASES_API_URL,
+    DOWNLOAD_CONFIG,
     DOWNLOAD_URLS,
     CACHE_KEY,
     CACHE_TTL_MS,
