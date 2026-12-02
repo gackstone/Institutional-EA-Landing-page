@@ -1,4 +1,4 @@
-import { billingIsEnabled, selectTronGridTransfer } from "./billing-core.mjs";
+import { selectTronGridTransfer } from "./billing-core.mjs";
 
 const ORIGIN = "https://arcadefx.live";
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
@@ -25,7 +25,14 @@ export function preflight(request: Request): Response | null {
 }
 
 export function enabled(): boolean {
-  return billingIsEnabled(Deno.env.get("PAYWALL_ENABLED"));
+  return Boolean(
+    Deno.env.get("SUPABASE_URL") && Deno.env.get("BILLING_SERVICE_ROLE_KEY")
+    && Deno.env.get("TRONGRID_API_KEY") && Deno.env.get("RECEIPT_HASH_SECRET")
+    && Deno.env.get("DEPOSIT_ADDRESS") && Deno.env.get("USDT_TRC20_CONTRACT")
+    && Deno.env.get("PAYHERO_USERNAME") && Deno.env.get("PAYHERO_PASSWORD")
+    && Deno.env.get("PAYHERO_CHANNEL_ID") && Deno.env.get("PAYHERO_BASIC_AUTH")
+    && Deno.env.get("PRICE_KES_MONTHLY") && Deno.env.get("PRICE_KES_ANNUAL")
+  );
 }
 
 export function environment() {
@@ -101,6 +108,11 @@ export function validOrderId(value: unknown): value is string {
 
 export async function findOrder(id: string) {
   const rows = await db(`orders?id=eq.${encodeURIComponent(id)}&select=*`);
+  return Array.isArray(rows) ? rows[0] || null : null;
+}
+
+export async function findPayheroOrder(id: string) {
+  const rows = await db(`payhero_orders?id=eq.${encodeURIComponent(id)}&select=id,plan,amount_kes,status,provider,provider_reference,checkout_request_id,raw_callback,created_at,expires_at,subscription_id,receipt_hash,issue_receipt`);
   return Array.isArray(rows) ? rows[0] || null : null;
 }
 

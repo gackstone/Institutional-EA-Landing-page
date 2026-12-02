@@ -1,0 +1,10 @@
+# Local environment and secrets (keep the example template tracked).
+.env*
+!.env.example
+supabase/.env*
+!supabase/.env.example
+landing/.env*
+!landing/.env.example
+**/js/billing-local-override.js
+node_modules/
+coverage/
