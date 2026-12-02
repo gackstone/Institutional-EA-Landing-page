@@ -74,7 +74,8 @@ test("Binance is the only live method and defaults selected", () => {
   assert.match(ui, /if \(input\.disabled\) return/);
   assert.match(ui, /if \(!localMockActive\(\) && selectedPaymentMethod !== "usdt-trc20"\)/);
   assert.match(read("supabase/functions/create-order/index.ts"), /body\.paymentMethod !== "usdt-trc20"/);
-  assert.match(read("supabase/functions/billing-config/index.ts"), /binanceAvailable: binanceEnabled\(\) && addressValid/);
+  assert.match(read("supabase/functions/billing-config/index.ts"), /diagnostics: \{ code: binanceAvailable \? "READY" : "BINANCE_CONFIGURATION", missing \}/);
+  assert.match(read("supabase/functions/billing-config/index.ts"), /status: 200/);
   assert.doesNotMatch(read("supabase/functions/billing-config/index.ts"), /return new Response[\s\S]{0,160}status: 503/);
   assert.match(read("supabase/functions/create-mobile-order/index.ts"), /if \(!payHeroEnabled\(\)\)/);
   const status = read("supabase/functions/payhero-status/index.ts");

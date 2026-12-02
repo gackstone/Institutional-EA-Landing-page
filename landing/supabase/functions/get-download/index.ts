@@ -1,4 +1,5 @@
 import { callRpc, clientHash, paymentBackendEnabled, environment, findSubscription, jsonBody, limited, preflight, reply, safeErrorCode } from "../_shared/billing.ts";
+import { supabaseApiKeyHeaders } from "../_shared/billing-core.mjs";
 
 Deno.serve(async (request: Request) => {
   const early = preflight(request);
@@ -18,7 +19,7 @@ Deno.serve(async (request: Request) => {
     const bucket = Deno.env.get("INSTALLER_BUCKET") || "installers";
     const path = `${base}/storage/v1/object/sign/${encodeURIComponent(bucket)}/InstitutionalEA-Setup.exe`;
     const signed = await fetch(path, {
-      method: "POST", headers: { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json" },
+      method: "POST", headers: { ...supabaseApiKeyHeaders(key), "content-type": "application/json" },
       body: JSON.stringify({ expiresIn: 300, download: "InstitutionalEA-Setup.exe" }),
     });
     if (!signed.ok) return reply(request, 503, { code: "DOWNLOAD_UNAVAILABLE" });

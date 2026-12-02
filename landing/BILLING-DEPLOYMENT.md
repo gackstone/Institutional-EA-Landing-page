@@ -2,6 +2,10 @@
 
 The landing page uses the existing Institutional EA Supabase project, project ref `itnxilvehaeokxvauujk`. The billing tables stay in the separate `billing` schema. The new checkout migration is not applied, the functions are not deployed, and billing remains closed by default.
 
+The `billing-config` Edge Function derives its public readiness response from provider-specific Edge Function environment variables; there is no `billing_config` table or required configuration row. A missing Binance setting is returned as a non-secret diagnostic code and does not prevent the pricing page from rendering.
+
+Browser calls are allow-listed for `https://arcadefx.live` and `https://www.arcadefx.live`; the Edge Functions return preflight responses for those origins and no wildcard origin. Both hostnames must remain on the deployed allow-list if the site is served from both.
+
 ## Supabase configuration
 
 1. From the `landing/` directory, link the CLI to the existing project:

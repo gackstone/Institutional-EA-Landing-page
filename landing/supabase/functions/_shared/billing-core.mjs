@@ -6,16 +6,38 @@ export const PLANS = Object.freeze({
 export const BINANCE_TRC20_ADDRESS = "TPP26iUrsJmstHVGh38rHYBipo6drZvj9D";
 export const TRON_USDT_CONTRACT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
 
+export function supabaseSecretKey(settings) {
+  const explicit = settings?.BILLING_SERVICE_ROLE_KEY || settings?.SUPABASE_SECRET_KEY || settings?.SUPABASE_SERVICE_ROLE_KEY;
+  if (typeof explicit === "string" && explicit.trim()) return explicit.trim();
+  try {
+    const secretKeys = JSON.parse(settings?.SUPABASE_SECRET_KEYS || "{}");
+    return typeof secretKeys.default === "string" && secretKeys.default.trim() ? secretKeys.default.trim() : "";
+  } catch { return ""; }
+}
+
+export function supabaseApiKeyHeaders(key) {
+  const headers = { apikey: key };
+  // New sb_secret keys are API keys, not JWTs. Legacy service-role keys are JWTs.
+  if (!key.startsWith("sb_")) headers.authorization = `Bearer ${key}`;
+  return headers;
+}
+
 export function paymentBackendReady(settings) {
-  return ["SUPABASE_URL", "BILLING_SERVICE_ROLE_KEY", "RECEIPT_HASH_SECRET"]
-    .every((name) => Boolean(settings?.[name]));
+  return Boolean(settings?.SUPABASE_URL && supabaseSecretKey(settings) && settings?.RECEIPT_HASH_SECRET);
+}
+
+export function binanceBillingMissingSettings(settings) {
+  const missing = [];
+  if (!paymentBackendReady(settings)) missing.push("BILLING_BACKEND_CONFIGURATION");
+  if (!settings?.TRONGRID_API_KEY) missing.push("TRONGRID_API_KEY");
+  if (settings?.BINANCE_USDT_ENABLED === "false") missing.push("BINANCE_USDT_DISABLED");
+  if (settings?.DEPOSIT_ADDRESS !== BINANCE_TRC20_ADDRESS) missing.push("DEPOSIT_ADDRESS_MISMATCH");
+  if (settings?.USDT_TRC20_CONTRACT !== TRON_USDT_CONTRACT) missing.push("USDT_TRC20_CONTRACT_MISMATCH");
+  return missing;
 }
 
 export function binanceBillingReady(settings) {
-  return settings?.BINANCE_USDT_ENABLED !== "false" && paymentBackendReady(settings)
-    && Boolean(settings?.TRONGRID_API_KEY)
-    && settings?.DEPOSIT_ADDRESS === BINANCE_TRC20_ADDRESS
-    && settings?.USDT_TRC20_CONTRACT === TRON_USDT_CONTRACT;
+  return binanceBillingMissingSettings(settings).length === 0;
 }
 
 export function exactAmount(price, suffix) {

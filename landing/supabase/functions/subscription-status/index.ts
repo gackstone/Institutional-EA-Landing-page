@@ -1,10 +1,15 @@
 import { corsHeaders, paymentBackendEnabled, findSubscription, jsonBody, reply, safeErrorCode } from "../_shared/billing.ts";
+import { isAllowedOrigin } from "../_shared/cors-core.mjs";
 
 Deno.serve(async (request: Request) => {
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(request.headers.get("origin")) });
+  if (request.method === "OPTIONS") {
+    const origin = request.headers.get("origin");
+    if (!isAllowedOrigin(origin)) return reply(request, 403, { code: "ORIGIN_NOT_ALLOWED" });
+    return new Response(null, { status: 204, headers: corsHeaders(origin, "POST, OPTIONS") });
+  }
   if (request.method !== "POST") return reply(request, 405, { code: "METHOD_NOT_ALLOWED" });
   const origin = request.headers.get("origin");
-  if (origin && origin !== "https://arcadefx.live") return reply(request, 403, { code: "ORIGIN_NOT_ALLOWED" });
+  if (!isAllowedOrigin(origin)) return reply(request, 403, { code: "ORIGIN_NOT_ALLOWED" });
   if (!paymentBackendEnabled()) return reply(request, 503, { code: "PAYMENTS_CLOSED" });
   try {
     const { receiptCode } = await jsonBody(request);

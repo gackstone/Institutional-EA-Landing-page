@@ -1,27 +1,24 @@
-import { binanceBillingReady, paymentBackendReady as sharedPaymentBackendReady, selectTronGridTransfer } from "./billing-core.mjs";
+import { binanceBillingReady, paymentBackendReady as sharedPaymentBackendReady, selectTronGridTransfer, supabaseApiKeyHeaders, supabaseSecretKey } from "./billing-core.mjs";
 import { payHeroBillingReady } from "./payhero-core.mjs";
+import { buildCorsHeaders, isAllowedOrigin } from "./cors-core.mjs";
 
-const ORIGIN = "https://arcadefx.live";
-const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
-
-export function corsHeaders(origin: string | null): HeadersInit {
-  return {
-    ...JSON_HEADERS,
-    "access-control-allow-origin": origin === ORIGIN ? ORIGIN : "null",
-    "access-control-allow-headers": "authorization, apikey, content-type, x-client-info",
-    "access-control-allow-methods": "GET, POST, OPTIONS",
-    vary: "Origin",
-  };
+export function corsHeaders(origin: string | null, methods = "GET, POST, OPTIONS"): HeadersInit {
+  return buildCorsHeaders(origin, methods);
 }
 
 export function reply(request: Request, status: number, body: unknown): Response {
-  return new Response(JSON.stringify(body), { status, headers: corsHeaders(request.headers.get("origin")) });
+  const methods = request.method === "GET" ? "GET, OPTIONS" : "POST, OPTIONS";
+  return new Response(JSON.stringify(body), { status, headers: corsHeaders(request.headers.get("origin"), methods) });
 }
 
 export function preflight(request: Request): Response | null {
-  if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(request.headers.get("origin")) });
+  const origin = request.headers.get("origin");
+  if (request.method === "OPTIONS") {
+    if (!isAllowedOrigin(origin)) return reply(request, 403, { code: "ORIGIN_NOT_ALLOWED" });
+    return new Response(null, { status: 204, headers: corsHeaders(origin, "POST, OPTIONS") });
+  }
   if (request.method !== "POST") return reply(request, 405, { code: "METHOD_NOT_ALLOWED" });
-  if (request.headers.get("origin") !== ORIGIN) return reply(request, 403, { code: "ORIGIN_NOT_ALLOWED" });
+  if (!isAllowedOrigin(origin)) return reply(request, 403, { code: "ORIGIN_NOT_ALLOWED" });
   return null;
 }
 
@@ -42,7 +39,7 @@ export function payHeroEnabled(): boolean {
 
 export function databaseEnvironment() {
   const url = Deno.env.get("SUPABASE_URL")?.replace(/\/+$/, "");
-  const key = Deno.env.get("BILLING_SERVICE_ROLE_KEY");
+  const key = supabaseSecretKey(Deno.env.toObject());
   const pepper = Deno.env.get("RECEIPT_HASH_SECRET");
   if (!url || !key || !pepper) throw new Error("SERVER_CONFIGURATION");
   return { url, key, pepper };
@@ -88,7 +85,7 @@ export async function callRpc(name: string, args: Record<string, unknown>): Prom
   const { url, key } = databaseEnvironment();
   const response = await fetch(`${url}/rest/v1/rpc/${name}`, {
     method: "POST",
-    headers: { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json", "content-profile": "billing", "accept-profile": "billing" },
+    headers: { ...supabaseApiKeyHeaders(key), "content-type": "application/json", "content-profile": "billing", "accept-profile": "billing" },
     body: JSON.stringify(args),
   });
   if (!response.ok) throw Object.assign(new Error("DATABASE_ERROR"), { detail: await response.text(), status: response.status });
@@ -98,8 +95,7 @@ export async function callRpc(name: string, args: Record<string, unknown>): Prom
 export async function db(path: string, init: RequestInit = {}): Promise<any> {
   const { url, key } = databaseEnvironment();
   const headers = new Headers(init.headers);
-  headers.set("apikey", key);
-  headers.set("authorization", `Bearer ${key}`);
+  for (const [name, value] of Object.entries(supabaseApiKeyHeaders(key))) headers.set(name, value);
   headers.set("content-type", "application/json");
   headers.set("accept-profile", "billing");
   if (init.method && init.method !== "GET") headers.set("content-profile", "billing");

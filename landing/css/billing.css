@@ -57,6 +57,7 @@
 .coming-soon-ribbon { position: absolute; z-index: 1; top: 12px; right: -34px; width: 128px; padding: 5px 0; transform: rotate(38deg); background: #2563eb; color: #fff; font-size: .61rem; font-weight: 900; letter-spacing: .06em; text-align: center; pointer-events: none; }
 .available-badge { justify-self: end; padding: 5px 9px; border-radius: 999px; background: #e6f6ed; color: #137943; font-size: .73rem; font-weight: 800; white-space: nowrap; }
 .setup-required-badge { background: #fff3cd; color: #805b00; }
+.service-error-badge { background: #fde8e8; color: #9b2424; }
 .billing-security-note { margin-top: 18px; color: var(--color-text-muted); font-size: .82rem; line-height: 1.6; }
 .billing-selected-plan { margin: 12px 0 18px; font-weight: 700; }
 .billing-page form#confirm-payment-form, .billing-page form#create-order-form { display: grid; gap: 10px; }

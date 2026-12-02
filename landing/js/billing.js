@@ -80,16 +80,20 @@
       return data;
     }
     if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
-      return { enabled: false, unavailable: true };
+      return { enabled: false, binanceAvailable: false, unavailable: true, diagnosticCode: "LOCAL_PREVIEW" };
     }
-    if (!API || !API.functionBase || API.functionBase.includes("YOUR_PROJECT")) return { enabled: false, unavailable: true };
+    if (!API || !API.functionBase || API.functionBase.includes("YOUR_PROJECT")) {
+      return { enabled: false, binanceAvailable: false, unavailable: true, diagnosticCode: "BILLING_CONFIG_UNREACHABLE" };
+    }
     try {
       const data = await request("billing-config", null, "GET");
-      if (typeof data.enabled !== "boolean") throw new Error("INVALID_CONFIG");
+      if (typeof data.enabled !== "boolean") {
+        return { enabled: false, binanceAvailable: false, unavailable: true, diagnosticCode: data.code || "BILLING_CONFIG_UNREACHABLE" };
+      }
       config = data;
       return data;
     } catch (_) {
-      return { enabled: false, unavailable: true };
+      return { enabled: false, binanceAvailable: false, unavailable: true, diagnosticCode: "BILLING_CONFIG_UNREACHABLE" };
     }
   }
 
@@ -101,6 +105,7 @@
   function showError(target, code, orderId) {
     const messages = {
       PAYMENTS_CLOSED: "USDT checkout is temporarily unavailable. No payment has been started. Contact support for help.", RATE_LIMITED: "Too many attempts. Please wait a little and try again.",
+      BILLING_CONFIG_UNREACHABLE: "The payment service could not be reached. No payment order was created; do not send funds. Please contact support.",
       INVALID_PLAN: "Choose one of the listed plans and try again.", INVALID_EMAIL: "Check the email address or leave it blank.",
       ORDER_EXPIRED: "This order has expired. Create a new order to continue.", PENDING: "Payment is still pending. Once the TRON transfer is confirmed, check again.",
       TX_NOT_FOUND: "That TXID was not found as a USDT transfer to this address. Check the transaction and try again.",
@@ -245,7 +250,7 @@
     event.preventDefault();
     if (localMockActive() && selectedPaymentMethod !== "mobile-money") return showError("#order-error", "INVALID_PAYMENT_METHOD");
     if (!localMockActive() && selectedPaymentMethod !== "usdt-trc20") return showError("#order-error", "INVALID_PAYMENT_METHOD");
-    if (!localMockActive() && !config?.binanceAvailable) return showError("#order-error", "BILLING_CONFIGURATION");
+    if (!localMockActive() && !config?.binanceAvailable) return showError("#order-error", config?.unavailable ? "BILLING_CONFIG_UNREACHABLE" : "BILLING_CONFIGURATION");
     const button = $("#create-order-form button[type=submit]");
     if (button.disabled) return;
     button.disabled = true;
@@ -420,8 +425,8 @@
     window.IEABillingReady.then((data) => {
       const providerStatus = $("#binance-provider-status");
       if (providerStatus && data.binanceAvailable !== true) {
-        providerStatus.textContent = "SETUP REQUIRED";
-        providerStatus.classList.add("setup-required-badge");
+        providerStatus.textContent = data.unavailable ? "SERVICE ERROR" : "SETUP REQUIRED";
+        providerStatus.classList.add(data.unavailable ? "service-error-badge" : "setup-required-badge");
       }
       show("#pricing-view");
       if (data.mockMobileOnly) {

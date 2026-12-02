@@ -4,7 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { normalizeKenyanPhone, payHeroBillingReady, verifyPayHeroSuccess } from "../supabase/functions/_shared/payhero-core.mjs";
-import { BINANCE_TRC20_ADDRESS, TRON_USDT_CONTRACT, binanceBillingReady, paymentBackendReady } from "../supabase/functions/_shared/billing-core.mjs";
+import { BINANCE_TRC20_ADDRESS, TRON_USDT_CONTRACT, binanceBillingReady, paymentBackendReady, supabaseApiKeyHeaders, supabaseSecretKey } from "../supabase/functions/_shared/billing-core.mjs";
+import { buildCorsHeaders, isAllowedOrigin } from "../supabase/functions/_shared/cors-core.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
@@ -77,12 +78,32 @@ test("provider readiness is independent: Binance does not require PayHero and Pa
   assert.equal(payHeroBillingReady({ ...settings, PAYHERO_BASIC_AUTH: "missing-prefix" }), false);
   assert.equal(payHeroBillingReady({ ...settings, PAYHERO_CALLBACK_URL: "https://evil.example/callback" }), false);
   assert.equal(payHeroBillingReady({ ...settings, PAYHERO_API_BASE_URL: "https://evil.example" }), false);
-  const cryptoSettings = { SUPABASE_URL: "https://supabase.test", BILLING_SERVICE_ROLE_KEY: "server", RECEIPT_HASH_SECRET: "pepper", TRONGRID_API_KEY: "tron", DEPOSIT_ADDRESS: BINANCE_TRC20_ADDRESS, USDT_TRC20_CONTRACT: TRON_USDT_CONTRACT };
+  const cryptoSettings = { SUPABASE_URL: "https://supabase.test", SUPABASE_SECRET_KEYS: JSON.stringify({ default: "sb_secret_test" }), RECEIPT_HASH_SECRET: "pepper", TRONGRID_API_KEY: "tron", DEPOSIT_ADDRESS: BINANCE_TRC20_ADDRESS, USDT_TRC20_CONTRACT: TRON_USDT_CONTRACT };
   assert.equal(paymentBackendReady(cryptoSettings), true);
+  assert.equal(supabaseSecretKey(cryptoSettings), "sb_secret_test");
+  assert.deepEqual(supabaseApiKeyHeaders("sb_secret_test"), { apikey: "sb_secret_test" });
+  assert.deepEqual(supabaseApiKeyHeaders("eyJlegacy.jwt"), { apikey: "eyJlegacy.jwt", authorization: "Bearer eyJlegacy.jwt" });
   assert.equal(binanceBillingReady(cryptoSettings), true, "PayHero values must not be required to enable Binance USDT");
   assert.equal(binanceBillingReady({ ...cryptoSettings, BINANCE_USDT_ENABLED: "false" }), false);
   assert.equal(binanceBillingReady({ ...cryptoSettings, TRONGRID_API_KEY: "" }), false);
   assert.equal(binanceBillingReady({ ...cryptoSettings, DEPOSIT_ADDRESS: "TWrongDestination" }), false);
+});
+
+test("production CORS is allow-listed for apex and www origins with explicit preflight headers", () => {
+  for (const origin of ["https://arcadefx.live", "https://www.arcadefx.live"]) {
+    assert.equal(isAllowedOrigin(origin), true);
+    const headers = buildCorsHeaders(origin, "GET, OPTIONS");
+    assert.equal(headers["access-control-allow-origin"], origin);
+    assert.equal(headers["access-control-allow-methods"], "GET, OPTIONS");
+    assert.match(headers["access-control-allow-headers"], /apikey/);
+    assert.match(headers["access-control-allow-headers"], /x-retry-count/);
+    assert.equal(headers.vary, "Origin");
+  }
+  assert.equal(isAllowedOrigin("https://evil.example"), false);
+  assert.equal("access-control-allow-origin" in buildCorsHeaders("https://evil.example"), false);
+  const shared = read("supabase/functions/_shared/billing.ts");
+  assert.match(shared, /request\.method === "OPTIONS"[\s\S]*?isAllowedOrigin\(origin\)/);
+  assert.match(read("supabase/functions/subscription-status/index.ts"), /isAllowedOrigin\(origin\)/);
 });
 
 test("the paid-order database lock makes repeated callbacks idempotent", () => {
