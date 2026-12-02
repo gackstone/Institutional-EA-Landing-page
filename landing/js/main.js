@@ -162,12 +162,15 @@ const PLATFORM_EXT_LABELS = {
           el.classList.add("is-disabled");
           el.classList.remove("is-detected-os");
 
-          const unavailableLabel = platform === "ios" ? "Coming soon" : "Unavailable";
+          const isComingSoon = platform === "ios" || platform === "macos";
+          const unavailableLabel = isComingSoon ? "Coming soon" : "Unavailable";
           el.setAttribute(
             "title",
             platform === "ios"
               ? "iOS build is coming soon"
-              : "No published installer is currently available for this platform"
+              : platform === "macos"
+                ? "macOS build is coming soon"
+                : "No published installer is currently available for this platform"
           );
 
           if (isDropdown) {

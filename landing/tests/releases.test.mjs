@@ -194,7 +194,8 @@ test("DOWNLOAD_URLS matches exact official GitHub URLs and buildFallbackRelease 
   assert.equal(fallback.source, "direct-fallback");
   assert.equal(fallback.verified, false);
   assert.equal(fallback.platforms.windows.url, releases.DOWNLOAD_URLS.windows);
-  assert.equal(fallback.platforms.macos.url, releases.DOWNLOAD_URLS.macos);
+  assert.equal(fallback.platforms.macos.available, false);
+  assert.equal(fallback.platforms.macos.url, null);
   assert.equal(fallback.platforms.android.url, releases.DOWNLOAD_URLS.android);
   assert.equal(fallback.platforms.ios.available, false);
   assert.equal(fallback.platforms.ios.url, null);
@@ -280,7 +281,7 @@ test("landing/index.html and landing/js/main.js contain no hardcoded releases/la
   assert.equal(mainJs.includes("releases/latest/download/"), false);
   assert.equal(html.includes('id="release-status"'), false);
   assert.match(html, /js\/releases\.js/);
-  assert.match(html, /class="android-install-note"/);
+  assert.equal(html.includes("android-install-note"), false);
   assert.match(html, /data-download-version="windows"/);
   assert.match(html, /data-download-version="android"/);
   assert.match(mainJs, /el\.setAttribute\("download", entry\.name\)/);

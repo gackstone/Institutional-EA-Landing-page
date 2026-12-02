@@ -205,10 +205,10 @@
           version: DOWNLOAD_CONFIG.windows.version,
         },
         macos: {
-          available: true,
+          available: false,
           verified: false,
-          url: DOWNLOAD_URLS.macos,
-          name: "InstitutionalEA.dmg",
+          url: null,
+          name: null,
           size: null,
         },
         android: {
