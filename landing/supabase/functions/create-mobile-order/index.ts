@@ -1,17 +1,13 @@
-import { callRpc, enabled, environment, findSubscription, jsonBody, limited, preflight, receiptCode, receiptHash, reply, safeErrorCode } from "../_shared/billing.ts";
+import { callRpc, payHeroEnabled, findSubscription, jsonBody, limited, preflight, receiptCode, receiptHash, reply, safeErrorCode } from "../_shared/billing.ts";
 import { kesPrice, normalizeKenyanPhone, payHeroApiUrl, payHeroCallbackUrl, payHeroCredentials, payHeroRequest } from "../_shared/payhero.ts";
-import { isValidTronAddress, PLANS } from "../_shared/billing-core.mjs";
+import { PLANS } from "../_shared/billing-core.mjs";
 
 Deno.serve(async (request: Request) => {
   const early = preflight(request);
   if (early) return early;
-  if (!enabled()) return reply(request, 503, { code: "PAYMENTS_CLOSED" });
+  if (!payHeroEnabled()) return reply(request, 503, { code: "PAYMENTS_CLOSED" });
   try {
     if (!await limited(request, "create-mobile-order", 4, 900)) return reply(request, 429, { code: "RATE_LIMITED" });
-    const billingEnvironment = environment();
-    if (!await isValidTronAddress(billingEnvironment.paymentAddress) || !await isValidTronAddress(billingEnvironment.usdtContract)) {
-      return reply(request, 503, { code: "BILLING_CONFIGURATION" });
-    }
     const body = await jsonBody(request);
     const plan = String(body.plan || "");
     if (!Object.hasOwn(PLANS, plan)) return reply(request, 400, { code: "INVALID_PLAN" });

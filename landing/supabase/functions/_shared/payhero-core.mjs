@@ -1,12 +1,11 @@
 export const PAYHERO_REQUIRED_SETTINGS = Object.freeze([
-  "SUPABASE_URL", "BILLING_SERVICE_ROLE_KEY", "TRONGRID_API_KEY", "RECEIPT_HASH_SECRET",
-  "DEPOSIT_ADDRESS", "USDT_TRC20_CONTRACT", "PAYHERO_USERNAME", "PAYHERO_PASSWORD",
+  "SUPABASE_URL", "PAYHERO_USERNAME", "PAYHERO_PASSWORD",
   "PAYHERO_CHANNEL_ID", "PAYHERO_BASIC_AUTH", "PAYHERO_CALLBACK_URL", "PAYHERO_API_BASE_URL",
   "PRICE_KES_MONTHLY", "PRICE_KES_ANNUAL",
 ]);
 
-export function payHeroBillingReady(settings, walletValid) {
-  if (!walletValid || PAYHERO_REQUIRED_SETTINGS.some((name) => !settings?.[name])) return false;
+export function payHeroBillingReady(settings) {
+  if (PAYHERO_REQUIRED_SETTINGS.some((name) => !settings?.[name])) return false;
   if (!/^\d+$/.test(String(settings.PAYHERO_CHANNEL_ID)) || !String(settings.PAYHERO_BASIC_AUTH).startsWith("Basic ")) return false;
   try {
     const callback = new URL(String(settings.PAYHERO_CALLBACK_URL));

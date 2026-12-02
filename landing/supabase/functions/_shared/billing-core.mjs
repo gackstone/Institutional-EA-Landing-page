@@ -3,6 +3,20 @@ export const PLANS = Object.freeze({
   monthly: Object.freeze({ price: 50, days: 30 }),
   annual: Object.freeze({ price: 300, days: 365 }),
 });
+export const BINANCE_TRC20_ADDRESS = "TPP26iUrsJmstHVGh38rHYBipo6drZvj9D";
+export const TRON_USDT_CONTRACT = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
+
+export function paymentBackendReady(settings) {
+  return ["SUPABASE_URL", "BILLING_SERVICE_ROLE_KEY", "RECEIPT_HASH_SECRET"]
+    .every((name) => Boolean(settings?.[name]));
+}
+
+export function binanceBillingReady(settings) {
+  return settings?.BINANCE_USDT_ENABLED !== "false" && paymentBackendReady(settings)
+    && Boolean(settings?.TRONGRID_API_KEY)
+    && settings?.DEPOSIT_ADDRESS === BINANCE_TRC20_ADDRESS
+    && settings?.USDT_TRC20_CONTRACT === TRON_USDT_CONTRACT;
+}
 
 export function exactAmount(price, suffix) {
   if (!Number.isInteger(price) || !Number.isInteger(suffix) || suffix < 1 || suffix > 999) {

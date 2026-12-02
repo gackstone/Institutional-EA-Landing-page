@@ -71,7 +71,7 @@ Because there is no build step, set the project root/publish directory to `landi
 
 ## Subscription Billing
 
-Billing uses the existing Institutional EA Supabase project (`itnxilvehaeokxvauujk`) and a separate `billing` schema. The Supabase CLI remote is recorded in `supabase/config.toml`; the wallet address is read from `DEPOSIT_ADDRESS`. Checkout opens automatically only when the required server secrets, positive KES plan prices, and valid Tron addresses are configured. The migrations are unapplied and Edge Functions are not deployed.
+Billing uses the existing Institutional EA Supabase project (`itnxilvehaeokxvauujk`) and a separate `billing` schema. The Supabase CLI remote is recorded in `supabase/config.toml`; the wallet address is read from `DEPOSIT_ADDRESS`. Pricing renders regardless of provider configuration. Binance USDT readiness depends only on its own feature flag and blockchain/backend settings; PayHero is opt-in and card payments remain unavailable. The billing migrations are unapplied and Edge Functions are not deployed in the current Supabase project.
 
 The checkout displays the existing USDT TRC20 deposit QR image from the product repository. It is cropped from the supplied wallet reference without redrawing or stretching the QR. The page makes no QR service or CDN request.
 
@@ -84,11 +84,11 @@ Copy-Item js/billing-local-override.example.js js/billing-local-override.js
 npx serve .
 ```
 
-Open `http://localhost:3000/pricing?plan=monthly`. The localhost-only M-Pesa mock intercepts billing requests and prints a warning in the browser console. It cannot contact PayHero or show USDT transfer details. To check the closed view, use `http://localhost:3000/pricing` and remove the override afterward with `Remove-Item js/billing-local-override.js`.
+Open `http://localhost:3000/pricing?plan=monthly`. The localhost-only M-Pesa mock intercepts billing requests and prints a warning in the browser console. It cannot contact PayHero or show USDT transfer details. Without the local mock, the pricing view still renders and the order button reports that the server checkout is not configured. Remove the override afterward with `Remove-Item js/billing-local-override.js`.
 
 The override is ignored by Git and the loader refuses to activate it outside localhost. The committed config cannot enable the test flow.
 
-Review [BILLING-DEPLOYMENT.md](BILLING-DEPLOYMENT.md) before preparing hosted billing. It lists the required Supabase secrets, KES price settings, callback URL, migration, and production steps.
+Review [BILLING-DEPLOYMENT.md](BILLING-DEPLOYMENT.md) before preparing hosted billing. It lists Binance server settings, optional PayHero settings, required migrations, function deployments, and production checks.
 
 Run the page and billing unit checks with:
 

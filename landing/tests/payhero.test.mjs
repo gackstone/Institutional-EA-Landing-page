@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { normalizeKenyanPhone, payHeroBillingReady, verifyPayHeroSuccess } from "../supabase/functions/_shared/payhero-core.mjs";
+import { BINANCE_TRC20_ADDRESS, TRON_USDT_CONTRACT, binanceBillingReady, paymentBackendReady } from "../supabase/functions/_shared/billing-core.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
@@ -67,16 +68,21 @@ test("an initiation timeout can be reconciled by receipt code without trusting t
   assert.match(createOrder, /request may have reached PayHero[\s\S]*?PAYMENT_STATUS_UNVERIFIED/);
 });
 
-test("missing credentials or price settings keep billing closed", () => {
-  assert.equal(payHeroBillingReady(settings, true), true);
+test("provider readiness is independent: Binance does not require PayHero and PayHero is opt-in", () => {
+  assert.equal(payHeroBillingReady(settings), true);
   const missing = { ...settings }; delete missing.PAYHERO_BASIC_AUTH;
-  assert.equal(payHeroBillingReady(missing, true), false);
-  assert.equal(payHeroBillingReady({ ...settings, PRICE_KES_MONTHLY: "0" }, true), false);
-  assert.equal(payHeroBillingReady({ ...settings, PAYHERO_CHANNEL_ID: "invalid" }, true), false);
-  assert.equal(payHeroBillingReady({ ...settings, PAYHERO_BASIC_AUTH: "missing-prefix" }, true), false);
-  assert.equal(payHeroBillingReady({ ...settings, PAYHERO_CALLBACK_URL: "https://evil.example/callback" }, true), false);
-  assert.equal(payHeroBillingReady({ ...settings, PAYHERO_API_BASE_URL: "https://evil.example" }, true), false);
-  assert.equal(payHeroBillingReady(settings, false), false);
+  assert.equal(payHeroBillingReady(missing), false);
+  assert.equal(payHeroBillingReady({ ...settings, PRICE_KES_MONTHLY: "0" }), false);
+  assert.equal(payHeroBillingReady({ ...settings, PAYHERO_CHANNEL_ID: "invalid" }), false);
+  assert.equal(payHeroBillingReady({ ...settings, PAYHERO_BASIC_AUTH: "missing-prefix" }), false);
+  assert.equal(payHeroBillingReady({ ...settings, PAYHERO_CALLBACK_URL: "https://evil.example/callback" }), false);
+  assert.equal(payHeroBillingReady({ ...settings, PAYHERO_API_BASE_URL: "https://evil.example" }), false);
+  const cryptoSettings = { SUPABASE_URL: "https://supabase.test", BILLING_SERVICE_ROLE_KEY: "server", RECEIPT_HASH_SECRET: "pepper", TRONGRID_API_KEY: "tron", DEPOSIT_ADDRESS: BINANCE_TRC20_ADDRESS, USDT_TRC20_CONTRACT: TRON_USDT_CONTRACT };
+  assert.equal(paymentBackendReady(cryptoSettings), true);
+  assert.equal(binanceBillingReady(cryptoSettings), true, "PayHero values must not be required to enable Binance USDT");
+  assert.equal(binanceBillingReady({ ...cryptoSettings, BINANCE_USDT_ENABLED: "false" }), false);
+  assert.equal(binanceBillingReady({ ...cryptoSettings, TRONGRID_API_KEY: "" }), false);
+  assert.equal(binanceBillingReady({ ...cryptoSettings, DEPOSIT_ADDRESS: "TWrongDestination" }), false);
 });
 
 test("the paid-order database lock makes repeated callbacks idempotent", () => {

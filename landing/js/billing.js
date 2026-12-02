@@ -42,7 +42,7 @@
   }
 
   function show(view) {
-    ["#pricing-view", "#checkout-view", "#payment-view", "#mobile-payment-view", "#receipt-view", "#payments-closed"].forEach((selector) => {
+    ["#pricing-view", "#checkout-view", "#payment-view", "#mobile-payment-view", "#receipt-view"].forEach((selector) => {
       const section = $(selector);
       if (section) section.hidden = selector !== view;
     });
@@ -100,7 +100,7 @@
 
   function showError(target, code, orderId) {
     const messages = {
-      PAYMENTS_CLOSED: "The secure checkout configuration is incomplete. No payment has been started. Contact support for help.", RATE_LIMITED: "Too many attempts. Please wait a little and try again.",
+      PAYMENTS_CLOSED: "USDT checkout is temporarily unavailable. No payment has been started. Contact support for help.", RATE_LIMITED: "Too many attempts. Please wait a little and try again.",
       INVALID_PLAN: "Choose one of the listed plans and try again.", INVALID_EMAIL: "Check the email address or leave it blank.",
       ORDER_EXPIRED: "This order has expired. Create a new order to continue.", PENDING: "Payment is still pending. Once the TRON transfer is confirmed, check again.",
       TX_NOT_FOUND: "That TXID was not found as a USDT transfer to this address. Check the transaction and try again.",
@@ -114,11 +114,11 @@
       TRONGRID_ERROR: "The TRON payment service could not be reached. Try again shortly.", API_ERROR: "The service could not complete that request. Try again shortly.",
       INTERNAL_ERROR: "The service could not complete that request. Try again shortly.",
       INVALID_TXID: "Enter the 64-character transaction ID (TXID) from your wallet.",
-      INVALID_PAYMENT_METHOD: "Choose M-Pesa or USDT (TRC20) to continue.", CARD_CONFIGURATION: "Card processing is not configured for this site. No card details were collected; choose M-Pesa or USDT (TRC20).",
+      INVALID_PAYMENT_METHOD: "Choose Binance USDT (TRC20) to continue. Other payment methods are coming soon.", CARD_CONFIGURATION: "Card payments are coming soon. No card details were collected; choose Binance USDT (TRC20).",
       INVALID_PHONE: "Enter a valid Kenyan mobile number, such as 0712345678.", PAYMENT_FAILED: "M-Pesa did not complete. Check the PIN prompt or try again with your M-Pesa account.",
       PAYMENT_CANCELLED: "You cancelled the M-Pesa prompt. Start a new checkout when you are ready.", STATUS_UNVERIFIED: "We could not confirm the amount and order reference yet. Your subscription has not been activated; check again shortly.",
       PAYMENT_STATUS_UNVERIFIED: "We could not confirm whether PayHero received the request. This order is saved; check its status before starting another payment.",
-      BILLING_CONFIGURATION: "Payment configuration is unavailable. Please contact support before sending any funds.",
+      BILLING_CONFIGURATION: "Binance USDT checkout is not ready yet. No payment order was created and you should not send funds. Please contact support.",
       PAYHERO_ERROR: "M-Pesa status is temporarily unavailable. We have not activated a subscription; please check again shortly.",
     };
     const element = typeof target === "string" ? $(target) : target;
@@ -147,7 +147,8 @@
     setText("#order-id", order.orderId);
     $("#payment-address").value = config.paymentAddress;
     renderAddress(config.paymentAddress);
-    setText("#payment-plan", order.plan === "annual" ? "Annual · 300 USDT · 365 days" : "Monthly · 50 USDT · 30 days");
+    const priceUsdt = Number(order.priceUsdt || config?.pricesUsdt?.[order.plan]) || (order.plan === "annual" ? 300 : 50);
+    setText("#payment-plan", order.plan === "annual" ? `Annual · ${priceUsdt} USDT · 365 days` : `Monthly · ${priceUsdt} USDT · 30 days`);
     $("#order-support").href = supportUrl(order.orderId);
     $("#payment-status").textContent = "Waiting for payment. After sending, enter the transaction ID (TXID) and verify it.";
     if (countdownTimer) clearInterval(countdownTimer);
@@ -232,7 +233,8 @@
     const annual = selectedPlan === "annual";
     const planName = annual ? "Annual" : "Monthly";
     const days = annual ? 365 : 30;
-    const usdt = annual ? 300 : 50;
+    const defaultUsdt = annual ? 300 : 50;
+    const usdt = Number(config?.pricesUsdt?.[selectedPlan]) || defaultUsdt;
     const kes = config?.pricesKes?.[selectedPlan];
     const price = selectedPaymentMethod === "mobile-money" && Number.isFinite(Number(kes))
       ? `KES ${Number(kes).toLocaleString()}` : `${usdt} USDT`;
@@ -242,9 +244,14 @@
   async function createOrder(event) {
     event.preventDefault();
     if (localMockActive() && selectedPaymentMethod !== "mobile-money") return showError("#order-error", "INVALID_PAYMENT_METHOD");
-    if (selectedPaymentMethod === "card") return showError("#order-error", "CARD_CONFIGURATION");
+    if (!localMockActive() && selectedPaymentMethod !== "usdt-trc20") return showError("#order-error", "INVALID_PAYMENT_METHOD");
+    if (!localMockActive() && !config?.binanceAvailable) return showError("#order-error", "BILLING_CONFIGURATION");
     const button = $("#create-order-form button[type=submit]");
+    if (button.disabled) return;
     button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    const originalLabel = button.textContent;
+    button.textContent = "Creating secure order…";
     try {
       const receipt = localStorage.getItem(STORAGE_KEY) || "";
       const email = $("#order-email").value.trim();
@@ -270,7 +277,7 @@
       const result = await request("create-order", { plan: selectedPlan, paymentMethod: selectedPaymentMethod, email, receiptCode: receipt });
       if (!result.orderId) return showError("#order-error", result.code || "API_ERROR");
       const record = {
-        orderId: result.orderId, plan: result.plan, exactAmount: result.exactAmount,
+        orderId: result.orderId, plan: result.plan, priceUsdt: result.priceUsdt, exactAmount: result.exactAmount,
         createdAt: result.createdAt, expiresAt: result.expiresAt, receiptCode: result.receiptCode || receipt,
       };
       storePending(record);
@@ -281,6 +288,8 @@
       showError("#order-error", "API_ERROR");
     } finally {
       button.disabled = false;
+      button.removeAttribute("aria-busy");
+      button.textContent = originalLabel;
     }
   }
 
@@ -365,7 +374,7 @@
 
   async function handleWindowsClick(event) {
     const button = event.target.closest('[data-link="windows"]');
-    if (!button || !config?.enabled) return;
+    if (!button || !config?.paymentBackendAvailable) return;
     event.preventDefault();
     event.stopImmediatePropagation();
     const code = localStorage.getItem(STORAGE_KEY);
@@ -380,7 +389,7 @@
     window.IEABillingReady.then((data) => {
       // Fail closed if the server setting cannot be reached.
       window.IEAPaywall = true;
-      if (data.enabled) {
+      if (data.paymentBackendAvailable) {
         document.addEventListener("click", handleWindowsClick, true);
         $$('[data-link="windows"]').forEach((link) => {
           link.href = "/pricing";
@@ -395,7 +404,7 @@
           link.href = link.dataset.pricingPath || "/pricing";
           link.hidden = false;
         });
-      } else if (data.unavailable || !data.enabled) {
+      } else if (data.unavailable || !data.paymentBackendAvailable) {
         document.addEventListener("click", (event) => {
           if (!event.target.closest('[data-link="windows"]')) return;
           event.preventDefault();
@@ -409,15 +418,12 @@
 
   function initPricing() {
     window.IEABillingReady.then((data) => {
-      if (!data.enabled) {
-        show("#payments-closed");
-        return;
+      const providerStatus = $("#binance-provider-status");
+      if (providerStatus && data.binanceAvailable !== true) {
+        providerStatus.textContent = "SETUP REQUIRED";
+        providerStatus.classList.add("setup-required-badge");
       }
       show("#pricing-view");
-      if (data.unavailable || (!data.paymentAddress && !data.mockMobileOnly)) {
-        showError("#restore-result", "API_ERROR");
-        return;
-      }
       if (data.mockMobileOnly) {
         const usdtCard = $('input[name="paymentMethod"][value="usdt-trc20"]')?.closest(".payment-method-card");
         if (usdtCard) usdtCard.hidden = true;
@@ -430,7 +436,8 @@
         setText("#mobile-payment-phone", pending.phoneNumber);
         setText("#mobile-payment-amount", `KES ${Number(pending.amountKes).toLocaleString()}`);
         startMobilePolling(pending);
-      } else if (pending && pending.orderId && Date.parse(pending.expiresAt) > Date.now()) renderPayment(pending);
+      } else if (pending && pending.orderId && Date.parse(pending.expiresAt) > Date.now() && data.paymentAddress) renderPayment(pending);
+      else if (pending?.orderId) localStorage.removeItem(PENDING_KEY);
       const params = new URLSearchParams(window.location.search);
       if (params.get("plan") === "annual" || params.get("plan") === "monthly") openCheckout(params.get("plan"));
     });
@@ -454,7 +461,7 @@
       $("#mobile-fields").hidden = !mobile;
       $("#mobile-phone").required = mobile;
       const submit = $("#create-order-form button[type=submit]");
-      submit.textContent = selectedPaymentMethod === "card" ? "Card checkout unavailable" : "Proceed to Secure Payment";
+      submit.textContent = selectedPaymentMethod === "card" ? "Card payments coming soon" : "Proceed to Secure Payment →";
       if (selectedPaymentMethod === "card") showError("#order-error", "CARD_CONFIGURATION");
       else $("#order-error").textContent = "";
       updatePlanSummary();

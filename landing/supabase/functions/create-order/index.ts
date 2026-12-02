@@ -1,10 +1,10 @@
 import { insertWithUniqueAmount, PLANS } from "../_shared/billing-core.mjs";
-import { callRpc, enabled, findSubscription, jsonBody, limited, preflight, receiptCode, receiptHash, reply, safeErrorCode } from "../_shared/billing.ts";
+import { binanceEnabled, callRpc, findSubscription, jsonBody, limited, preflight, receiptCode, receiptHash, reply, safeErrorCode } from "../_shared/billing.ts";
 
 Deno.serve(async (request: Request) => {
   const early = preflight(request);
   if (early) return early;
-  if (!enabled()) return reply(request, 503, { code: "PAYMENTS_CLOSED" });
+  if (!binanceEnabled()) return reply(request, 503, { code: "PAYMENTS_CLOSED" });
   try {
     if (!await limited(request, "create-order", 5, 900)) return reply(request, 429, { code: "RATE_LIMITED" });
     const body = await jsonBody(request);

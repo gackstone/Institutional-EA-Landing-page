@@ -1,5 +1,5 @@
 import { isValidTronAddress, verifySolidifiedTransfer } from "../_shared/billing-core.mjs";
-import { callRpc, db, enabled, environment, findOrder, jsonBody, limited, preflight, receiptHash, reply, safeErrorCode, tronTransfer, validOrderId } from "../_shared/billing.ts";
+import { binanceEnabled, callRpc, db, environment, findOrder, jsonBody, limited, preflight, receiptHash, reply, safeErrorCode, tronTransfer, validOrderId } from "../_shared/billing.ts";
 
 async function confirmSolidified(txid: string): Promise<boolean | null> {
   const key = Deno.env.get("TRONGRID_API_KEY");
@@ -16,7 +16,7 @@ async function confirmSolidified(txid: string): Promise<boolean | null> {
 Deno.serve(async (request: Request) => {
   const early = preflight(request);
   if (early) return early;
-  if (!enabled()) return reply(request, 503, { code: "PAYMENTS_CLOSED" });
+  if (!binanceEnabled()) return reply(request, 503, { code: "PAYMENTS_CLOSED" });
   try {
     if (!await limited(request, "check-payment", 12, 900)) return reply(request, 429, { code: "RATE_LIMITED" });
     const body = await jsonBody(request);

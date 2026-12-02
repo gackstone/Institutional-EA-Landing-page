@@ -1,4 +1,4 @@
-import { callRpc, enabled, findPayheroOrder, jsonBody, limited, preflight, receiptHash, reply, safeErrorCode, validOrderId } from "../_shared/billing.ts";
+import { callRpc, payHeroEnabled, findPayheroOrder, jsonBody, limited, preflight, receiptHash, reply, safeErrorCode, validOrderId } from "../_shared/billing.ts";
 import { payHeroApiUrl, payHeroRequest } from "../_shared/payhero.ts";
 import { verifyPayHeroSuccess } from "../_shared/payhero-core.mjs";
 
@@ -49,7 +49,7 @@ async function verifyOrder(request: Request, orderId: string, code?: string, raw
 Deno.serve(async (request: Request) => {
   const early = preflight(request);
   if (early) return early;
-  if (!enabled()) return reply(request, 503, { code: "PAYMENTS_CLOSED" });
+  if (!payHeroEnabled()) return reply(request, 503, { code: "PAYMENTS_CLOSED" });
   try {
     if (!await limited(request, "payhero-status", 24, 900)) return reply(request, 429, { code: "RATE_LIMITED" });
     const body = await jsonBody(request);

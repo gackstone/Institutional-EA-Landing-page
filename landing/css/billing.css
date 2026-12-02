@@ -37,23 +37,32 @@
 .billing-text-button { border: 0; padding: 0; background: transparent; color: var(--color-primary-hover); font: 700 .9rem var(--font-body); cursor: pointer; }
 .billing-methods { display: grid; gap: 10px; margin: 18px 0 22px; padding: 16px; border: 1px solid var(--color-border); border-radius: 12px; }
 .billing-methods legend { padding: 0 7px; }
-.payment-method-card { position: relative; display: grid; grid-template-columns: 20px 42px minmax(0, 1fr) auto; align-items: center; gap: 13px; min-height: 78px; padding: 14px; border: 1px solid var(--color-border); border-radius: 12px; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
-.payment-method-card input { width: 17px; height: 17px; margin: 0; accent-color: var(--color-primary); }
+.payment-method-card { position: relative; display: grid; grid-template-columns: 20px 42px minmax(0, 1fr) auto; align-items: center; gap: 13px; min-height: 88px; padding: 14px; border: 1px solid var(--color-border); border-radius: 12px; cursor: pointer; transition: border-color .15s ease, background .15s ease; overflow: hidden; }
+.payment-method-card input { appearance: none; width: 17px; height: 17px; margin: 0; border: 2px solid var(--color-border-strong); border-radius: 50%; background: #fff; cursor: pointer; }
+.payment-method-card input:checked { border-color: var(--color-primary); background: radial-gradient(circle, var(--color-primary) 0 42%, transparent 46%); }
 .payment-method-card.is-selected { border-color: var(--color-primary); background: var(--color-primary-soft); box-shadow: 0 0 0 2px var(--color-primary-soft); }
 .payment-method-card.is-disabled { color: #76808a; background: #f3f4f6; cursor: not-allowed; }
 .payment-method-card.is-disabled input { cursor: not-allowed; }
 .payment-method-icon { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 10px; color: var(--color-primary-hover); background: #fff; }
 .payment-method-icon svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.payment-method-icon-mobile { color: #159447; }
+.payment-method-icon-card { color: #2463d3; }
+.payment-method-icon-binance { color: #f0b90b; }
+.payment-method-icon-binance svg { fill: currentColor; stroke: none; }
 .payment-method-copy { display: grid; gap: 4px; min-width: 0; }
 .payment-method-copy strong { color: var(--color-text); font-size: .96rem; }
 .payment-method-copy small { color: var(--color-text-muted); font-size: .83rem; line-height: 1.4; }
 .is-disabled .payment-method-copy strong, .is-disabled .payment-method-copy small { color: #737d87; }
 .coming-soon-badge { padding: 5px 9px; border-radius: 999px; background: #e4e7eb; color: #59636f; font-size: .73rem; font-weight: 800; white-space: nowrap; }
-.payment-method-radio { width: 17px; height: 17px; border: 2px solid var(--color-border-strong); border-radius: 50%; }
-.is-selected .payment-method-radio { border: 5px solid var(--color-primary); }
+.coming-soon-ribbon { position: absolute; z-index: 1; top: 12px; right: -34px; width: 128px; padding: 5px 0; transform: rotate(38deg); background: #2563eb; color: #fff; font-size: .61rem; font-weight: 900; letter-spacing: .06em; text-align: center; pointer-events: none; }
+.available-badge { justify-self: end; padding: 5px 9px; border-radius: 999px; background: #e6f6ed; color: #137943; font-size: .73rem; font-weight: 800; white-space: nowrap; }
+.setup-required-badge { background: #fff3cd; color: #805b00; }
 .billing-security-note { margin-top: 18px; color: var(--color-text-muted); font-size: .82rem; line-height: 1.6; }
 .billing-selected-plan { margin: 12px 0 18px; font-weight: 700; }
 .billing-page form#confirm-payment-form, .billing-page form#create-order-form { display: grid; gap: 10px; }
+.billing-page .billing-submit { width: 100%; min-height: 52px; margin-top: 8px; background: #2563eb; color: #fff; font-size: 1rem; transition: background .15s ease, transform .1s ease; }
+.billing-page .billing-submit:hover:not(:disabled) { background: #1d4ed8; }
+.billing-page .billing-submit:active:not(:disabled) { transform: translateY(1px); background: #1e40af; }
 .billing-order-facts { display: grid; gap: 6px; margin: 18px 0; padding: 15px; border-radius: 10px; background: var(--color-surface-muted); overflow-wrap: anywhere; }
 .payment-destination { display: grid; justify-items: center; gap: 10px; margin: 18px 0; }
 .billing-qr { display: block; width: min(100%, 365px); height: auto; aspect-ratio: 1; padding: 8px; border: 1px solid var(--color-border); border-radius: 10px; background: #fff; }
@@ -83,12 +92,12 @@
   .billing-copy-row { grid-template-columns: 1fr; }
   .payment-method-card { grid-template-columns: 18px 36px minmax(0, 1fr); gap: 9px; padding: 12px 10px; }
   .payment-method-icon { width: 34px; height: 34px; }
-  .coming-soon-badge, .payment-method-radio { grid-column: 3; justify-self: start; margin-top: 2px; }
-  .payment-method-radio { justify-self: end; grid-row: 1; }
+  .coming-soon-badge, .available-badge { grid-column: 3; justify-self: start; margin-top: 2px; }
   .payment-method-copy { grid-column: 3; grid-row: 1; padding-right: 24px; }
   .payment-method-card input { grid-column: 1; grid-row: 1; }
   .payment-method-icon { grid-column: 2; grid-row: 1; }
-  .payment-method-card.is-disabled .coming-soon-badge { grid-row: 2; }
+  .payment-method-card.is-disabled .coming-soon-badge, .payment-method-card.is-disabled .available-badge { grid-row: 2; }
+  .payment-method-card .available-badge { justify-self: start; }
   .billing-copy-row { grid-template-columns: 1fr; }
   .billing-copy-row button { width: 100%; }
 }

@@ -17,48 +17,66 @@ test("all Windows entry points carry the same guarded platform identifier", () =
   assert.match(billing, /get-download/);
   assert.match(billing, /window\.location\.href = "\/pricing"/);
   assert.match(billing, /document\.addEventListener\("click", handleWindowsClick, true\)/);
-  assert.match(billing, /if \(!data\.enabled\) \{\s*show\("#payments-closed"\);\s*return;\s*\}/);
+  assert.match(billing, /if \(data\.paymentBackendAvailable\)/);
+  assert.doesNotMatch(billing, /show\("#payments-closed"\)/);
   assert.doesNotMatch(billing, /if \(!data\.enabled\)[\s\S]{0,200}download\(/);
 });
 
-test("billing waits for server config and pricing cards collapse on narrow screens", () => {
+test("Binance readiness excludes PayHero settings and payment cards collapse on narrow screens", () => {
   const envExample = read("supabase/.env.example");
   const shared = read("supabase/functions/_shared/billing.ts");
+  const core = read("supabase/functions/_shared/billing-core.mjs");
+  assert.match(envExample, /^BINANCE_USDT_ENABLED=true$/m);
+  assert.match(envExample, /^PAYHERO_ENABLED=false$/m);
   assert.match(envExample, /^PAYHERO_BASIC_AUTH=Basic replace-with-payhero-basic-auth-token$/m);
-  assert.match(envExample, /^PRICE_KES_MONTHLY=replace-with-monthly-kes-price$/m);
-  assert.match(shared, /PAYHERO_BASIC_AUTH/);
-  assert.match(shared, /PRICE_KES_ANNUAL/);
+  assert.match(shared, /return binanceBillingReady\(Deno\.env\.toObject\(\)\)/);
+  assert.match(shared, /Deno\.env\.get\("PAYHERO_ENABLED"\) === "true"/);
+  assert.match(core, /export function binanceBillingReady/);
+  assert.match(core, /BINANCE_TRC20_ADDRESS = "TPP26iUrsJmstHVGh38rHYBipo6drZvj9D"/);
+  assert.match(envExample, /^DEPOSIT_ADDRESS=TPP26iUrsJmstHVGh38rHYBipo6drZvj9D$/m);
+  assert.doesNotMatch(core.slice(core.indexOf("export function binanceBillingReady"), core.indexOf("export function exactAmount")), /PAYHERO/);
   assert.match(read("css/billing.css"), /@media \(max-width: 600px\)[\s\S]*?\.billing-plans \{ grid-template-columns: 1fr; \}/);
 });
 
-test("unconfigured pricing presents a checkout configuration error without the retired placeholder", () => {
+test("pricing renders without provider config and keeps the unavailable placeholder removed", () => {
   const html = read("pricing.html");
   assert.match(html, /name="robots" content="noindex,nofollow"/);
-  assert.match(html, /id="pricing-view" hidden/);
-  assert.match(html, /Secure checkout is unavailable/);
+  assert.match(html, /id="pricing-view">/);
+  assert.doesNotMatch(html, /Secure checkout is unavailable/);
   const retiredPlaceholder = ["Payments", " opening soon"].join("");
   assert.doesNotMatch(html, new RegExp(retiredPlaceholder, "i"));
   assert.match(html, /Monthly/);
   assert.match(html, /50 <span>USDT<\/span>/);
   assert.match(html, /300 <span>USDT<\/span>/);
   assert.match(html, /Save 300 USDT vs paying monthly \(50%\)/);
-  assert.match(html, /<label class="payment-method-card">[\s\S]*?value="mobile-money"[\s\S]*?<strong>M-Pesa<\/strong>/);
-  assert.match(html, /<label class="payment-method-card">[\s\S]*?value="card"[\s\S]*?Credit or Debit Card[\s\S]*?not configured for this site/);
+  assert.match(html, /value="mobile-money" disabled/);
+  assert.match(html, /Mobile Money \(M-Pesa \/ Airtel\)/);
+  assert.match(html, /value="card" disabled/);
+  assert.match(html, /Visa, Mastercard, Verve via 3D Secure/);
+  assert.equal((html.match(/class="coming-soon-ribbon"/g) || []).length, 2);
+  assert.match(html, /class="available-badge">AVAILABLE/);
+  assert.match(html, /Phone Number \(Optional/);
+  assert.match(html, /e\.g\. \+254712345678/);
+  assert.match(html, /Only send USDT through the TRON \(TRC20\) network/);
   assert.match(html, /does not renew automatically/);
   assert.match(html, /for legal review/);
 });
 
-test("M-Pesa and USDT are available while card selection reports missing processor configuration", () => {
+test("Binance is the only live method and defaults selected", () => {
   const html = read("pricing.html");
   assert.match(html, /value="mobile-money"/);
-  assert.match(html, /value="card"(?! disabled)/);
-  assert.match(read("js/billing.js"), /CARD_CONFIGURATION/);
+  assert.match(html, /value="card" disabled/);
   assert.match(html, /value="usdt-trc20" checked/);
-  assert.match(html, /Proceed to Secure Payment/);
+  assert.match(html, /Proceed to Secure Payment →/);
   const ui = read("js/billing.js");
-  assert.match(ui, /selectedPaymentMethod === "mobile-money"/);
-  assert.match(ui, /create-mobile-order/);
+  assert.match(ui, /selectedPaymentMethod !== "usdt-trc20"/);
+  assert.match(ui, /!config\?\.binanceAvailable/);
+  assert.match(ui, /if \(input\.disabled\) return/);
+  assert.match(ui, /if \(!localMockActive\(\) && selectedPaymentMethod !== "usdt-trc20"\)/);
   assert.match(read("supabase/functions/create-order/index.ts"), /body\.paymentMethod !== "usdt-trc20"/);
+  assert.match(read("supabase/functions/billing-config/index.ts"), /binanceAvailable: binanceEnabled\(\) && addressValid/);
+  assert.doesNotMatch(read("supabase/functions/billing-config/index.ts"), /return new Response[\s\S]{0,160}status: 503/);
+  assert.match(read("supabase/functions/create-mobile-order/index.ts"), /if \(!payHeroEnabled\(\)\)/);
   const status = read("supabase/functions/payhero-status/index.ts");
   assert.match(read("supabase/functions/_shared/payhero-core.mjs"), /status\?\.success !== true/);
   assert.match(read("supabase/functions/_shared/payhero-core.mjs"), /Number\(callbackData\.Amount\) !== Number\(order\.amount_kes\)/);
@@ -151,6 +169,7 @@ test("local mock can activate only on exact loopback hostnames with ignored over
 test("billing points to the existing Supabase project and server validates payment address", () => {
   assert.match(read("supabase/config.toml"), /\[remotes\.production\][\s\S]*project_id = "itnxilvehaeokxvauujk"/);
   assert.match(read("js/billing-config.js"), /https:\/\/itnxilvehaeokxvauujk\.supabase\.co/);
+  assert.match(read("js/billing-config.js"), /sb_publishable_/);
   assert.match(read("supabase/functions/billing-config/index.ts"), /isValidTronAddress\(paymentAddress\)/);
   assert.match(read("supabase/.env.example"), /^PAYHERO_CHANNEL_ID=replace-with-payhero-channel-id$/m);
 });
@@ -158,10 +177,9 @@ test("billing points to the existing Supabase project and server validates payme
 test("payment screen includes exact network and amount warnings plus restore, TXID and private download routes", () => {
   const html = read("pricing.html");
   assert.match(html, /Tron \(TRC20\)/i);
-  assert.match(html, /Send only USDT on the Tron \(TRC20\) network/);
+  assert.match(html, /Only send USDT through the TRON \(TRC20\) network/);
   assert.match(html, /Send the exact amount shown/);
-  assert.match(html, /Other networks or tokens are lost permanently/);
-  assert.match(html, /Do not send NFTs/);
+  assert.match(html, /Do not send other tokens or NFTs/);
   assert.match(html, /Already subscribed\? Restore access/);
   assert.match(html, /Transaction ID \(TXID\)/);
   assert.match(html, /Verify payment/);

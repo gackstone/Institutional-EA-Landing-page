@@ -1,6 +1,5 @@
-import { corsHeaders, enabled } from "../_shared/billing.ts";
-import { isValidTronAddress } from "../_shared/billing-core.mjs";
-import { payHeroBillingReady } from "../_shared/payhero-core.mjs";
+import { binanceEnabled, corsHeaders, paymentBackendEnabled, payHeroEnabled } from "../_shared/billing.ts";
+import { BINANCE_TRC20_ADDRESS, isValidTronAddress, TRON_USDT_CONTRACT } from "../_shared/billing-core.mjs";
 
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("origin");
@@ -10,17 +9,17 @@ Deno.serve(async (request: Request) => {
   }
   const paymentAddress = Deno.env.get("DEPOSIT_ADDRESS") || null;
   const usdtTrc20Contract = Deno.env.get("USDT_TRC20_CONTRACT") || null;
-  const addressValid = Boolean(paymentAddress && usdtTrc20Contract
+  const addressValid = Boolean(paymentAddress === BINANCE_TRC20_ADDRESS && usdtTrc20Contract === TRON_USDT_CONTRACT
     && await isValidTronAddress(paymentAddress) && await isValidTronAddress(usdtTrc20Contract));
-  if (!payHeroBillingReady(Deno.env.toObject(), addressValid)) {
-    return new Response(JSON.stringify({ code: "BILLING_CONFIGURATION" }), { status: 503, headers: corsHeaders(origin) });
-  }
   return new Response(JSON.stringify({
-    enabled: enabled(),
-    paymentAddress,
-    usdtTrc20Contract,
-    pricesKes: { monthly: Number(Deno.env.get("PRICE_KES_MONTHLY")), annual: Number(Deno.env.get("PRICE_KES_ANNUAL")) },
+    enabled: binanceEnabled() && addressValid,
+    binanceAvailable: binanceEnabled() && addressValid,
+    paymentBackendAvailable: paymentBackendEnabled(),
+    paymentAddress: addressValid ? paymentAddress : null,
+    usdtTrc20Contract: addressValid ? usdtTrc20Contract : null,
+    pricesUsdt: { monthly: 50, annual: 300 },
+    mobileMoneyAvailable: false,
+    payHeroConfigured: payHeroEnabled(),
     cardAvailable: false,
-    airtelAvailable: false,
   }), { status: 200, headers: corsHeaders(origin) });
 });

@@ -1,4 +1,5 @@
-import { selectTronGridTransfer } from "./billing-core.mjs";
+import { binanceBillingReady, paymentBackendReady as sharedPaymentBackendReady, selectTronGridTransfer } from "./billing-core.mjs";
+import { payHeroBillingReady } from "./payhero-core.mjs";
 
 const ORIGIN = "https://arcadefx.live";
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
@@ -24,24 +25,34 @@ export function preflight(request: Request): Response | null {
   return null;
 }
 
-export function enabled(): boolean {
-  return Boolean(
-    Deno.env.get("SUPABASE_URL") && Deno.env.get("BILLING_SERVICE_ROLE_KEY")
-    && Deno.env.get("TRONGRID_API_KEY") && Deno.env.get("RECEIPT_HASH_SECRET")
-    && Deno.env.get("DEPOSIT_ADDRESS") && Deno.env.get("USDT_TRC20_CONTRACT")
-    && Deno.env.get("PAYHERO_USERNAME") && Deno.env.get("PAYHERO_PASSWORD")
-    && Deno.env.get("PAYHERO_CHANNEL_ID") && Deno.env.get("PAYHERO_BASIC_AUTH")
-    && Deno.env.get("PRICE_KES_MONTHLY") && Deno.env.get("PRICE_KES_ANNUAL")
-  );
+export function paymentBackendEnabled(): boolean {
+  return sharedPaymentBackendReady(Deno.env.toObject());
+}
+
+export function binanceEnabled(): boolean {
+  return binanceBillingReady(Deno.env.toObject());
+}
+
+export function payHeroEnabled(): boolean {
+  const settings = Deno.env.toObject();
+  return Deno.env.get("PAYHERO_ENABLED") === "true"
+    && paymentBackendEnabled()
+    && payHeroBillingReady(settings);
+}
+
+export function databaseEnvironment() {
+  const url = Deno.env.get("SUPABASE_URL")?.replace(/\/+$/, "");
+  const key = Deno.env.get("BILLING_SERVICE_ROLE_KEY");
+  const pepper = Deno.env.get("RECEIPT_HASH_SECRET");
+  if (!url || !key || !pepper) throw new Error("SERVER_CONFIGURATION");
+  return { url, key, pepper };
 }
 
 export function environment() {
-  const url = Deno.env.get("SUPABASE_URL")?.replace(/\/+$/, "");
-  const key = Deno.env.get("BILLING_SERVICE_ROLE_KEY");
+  const { url, key, pepper } = databaseEnvironment();
   const paymentAddress = Deno.env.get("DEPOSIT_ADDRESS");
   const usdtContract = Deno.env.get("USDT_TRC20_CONTRACT");
-  const pepper = Deno.env.get("RECEIPT_HASH_SECRET");
-  if (!url || !key || !paymentAddress || !usdtContract || !pepper) throw new Error("SERVER_CONFIGURATION");
+  if (!paymentAddress || !usdtContract) throw new Error("SERVER_CONFIGURATION");
   return { url, key, paymentAddress, usdtContract, pepper };
 }
 
@@ -64,7 +75,7 @@ export function receiptCode(): string {
   return `IEA-${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
 }
 
-export async function receiptHash(code: string, pepper = environment().pepper): Promise<string> {
+export async function receiptHash(code: string, pepper = databaseEnvironment().pepper): Promise<string> {
   return await digest(`${pepper}:${code.trim().toUpperCase()}`);
 }
 
@@ -74,7 +85,7 @@ export async function clientHash(request: Request): Promise<string> {
 }
 
 export async function callRpc(name: string, args: Record<string, unknown>): Promise<any> {
-  const { url, key } = environment();
+  const { url, key } = databaseEnvironment();
   const response = await fetch(`${url}/rest/v1/rpc/${name}`, {
     method: "POST",
     headers: { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json", "content-profile": "billing", "accept-profile": "billing" },
@@ -85,7 +96,7 @@ export async function callRpc(name: string, args: Record<string, unknown>): Prom
 }
 
 export async function db(path: string, init: RequestInit = {}): Promise<any> {
-  const { url, key } = environment();
+  const { url, key } = databaseEnvironment();
   const headers = new Headers(init.headers);
   headers.set("apikey", key);
   headers.set("authorization", `Bearer ${key}`);

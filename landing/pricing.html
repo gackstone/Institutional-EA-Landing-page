@@ -8,7 +8,7 @@
   <title>Pricing — Institutional EA</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/billing.css">
+  <link rel="stylesheet" href="css/billing.css?v=1.1.0">
   <script src="js/billing-mock-guard.js"></script>
 </head>
 <body class="billing-page">
@@ -51,14 +51,7 @@
   </header>
 
   <main id="main-content" class="billing-main container">
-    <section id="payments-closed" class="billing-card billing-closed" aria-live="polite" hidden>
-      <p class="billing-eyebrow">Institutional EA</p>
-      <h1>Secure checkout is unavailable</h1>
-      <p>The payment configuration could not be verified, so no payment has been started. Please try again later or contact support for help.</p>
-      <a class="btn btn-primary" href="https://wa.me/254712052104" target="_blank" rel="noopener noreferrer">Contact support</a>
-    </section>
-
-    <section id="pricing-view" hidden>
+    <section id="pricing-view">
       <header class="billing-heading">
         <p class="billing-eyebrow">Choose your access</p>
         <h1>Institutional EA for Windows</h1>
@@ -107,39 +100,41 @@
       <h1>SELECT PAYMENT METHOD</h1>
       <fieldset class="billing-methods" aria-label="Choose how to pay">
         <legend class="sr-only">Choose how to pay</legend>
-        <label class="payment-method-card">
-          <input type="radio" name="paymentMethod" value="mobile-money">
-          <span class="payment-method-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="2.75" width="14" height="18.5" rx="2.5"></rect><path d="M9 6h6M10 18h4"></path></svg></span>
-          <span class="payment-method-copy"><strong>M-Pesa</strong><small>Secure STK prompt on your phone</small></span>
-          <span class="payment-method-radio" aria-hidden="true"></span>
+        <label class="payment-method-card is-disabled" aria-disabled="true">
+          <input type="radio" name="paymentMethod" value="mobile-money" disabled>
+          <span class="payment-method-icon payment-method-icon-mobile" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="2.75" width="14" height="18.5" rx="2.5"></rect><path d="M9 6h6M10 18h4"></path></svg></span>
+          <span class="payment-method-copy"><strong>Mobile Money (M-Pesa / Airtel)</strong><small>Instant prompt on your mobile device.</small></span>
+          <span class="coming-soon-ribbon" aria-label="Coming soon">COMING SOON</span>
         </label>
-        <label class="payment-method-card">
-          <input type="radio" name="paymentMethod" value="card">
-          <span class="payment-method-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.75" y="4.75" width="18.5" height="14.5" rx="2"></rect><path d="M3.5 9h17M7 15h4"></path></svg></span>
-          <span class="payment-method-copy"><strong>Credit or Debit Card</strong><small>Visa and Mastercard checkout is not configured for this site.</small></span>
-          <span class="payment-method-radio" aria-hidden="true"></span>
+        <label class="payment-method-card is-disabled" aria-disabled="true">
+          <input type="radio" name="paymentMethod" value="card" disabled>
+          <span class="payment-method-icon payment-method-icon-card" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.75" y="4.75" width="18.5" height="14.5" rx="2"></rect><path d="M3.5 9h17M7 15h4"></path></svg></span>
+          <span class="payment-method-copy"><strong>Credit or Debit Card</strong><small>Visa, Mastercard, Verve via 3D Secure.</small></span>
+          <span class="coming-soon-ribbon" aria-label="Coming soon">COMING SOON</span>
         </label>
-        <label class="payment-method-card is-selected">
+        <label class="payment-method-card is-selected payment-method-binance">
           <input type="radio" name="paymentMethod" value="usdt-trc20" checked>
-          <span class="payment-method-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.75 21 7v10l-9 4.25L3 17V7l9-4.25Z"></path><path d="M8 8h8M12 8v8m-3-4h6"></path></svg></span>
-          <span class="payment-method-copy"><strong>USDT (TRC20)</strong><small>Direct blockchain transfer with instant TXID verify</small></span>
-          <span class="payment-method-radio" aria-hidden="true"></span>
+          <span class="payment-method-icon payment-method-icon-binance" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2 3.1 3.1L12 8.2 8.9 5.1 12 2Zm-5.1 5.1L10 10.2l-3.1 3.1-3.1-3.1 3.1-3.1Zm10.2 0 3.1 3.1-3.1 3.1-3.1-3.1 3.1-3.1ZM12 12l3.1 3.1-3.1 3.1-3.1-3.1L12 12Zm-5.1 5.1L10 20.2 7 23l-3.1-3.1 3-2.8Zm10.2 0 3.1 3.1-3 2.8-3.1-3.1 3-2.8Z" transform="translate(1 -1) scale(.92)"></path></svg></span>
+          <span class="payment-method-copy"><strong>Binance USDT (TRC20)</strong><small>Direct blockchain transfer with backend TXID verification.</small></span>
+          <span id="binance-provider-status" class="available-badge">AVAILABLE</span>
         </label>
       </fieldset>
       <div class="billing-selected-plan" id="selected-plan"></div>
       <form id="create-order-form">
         <label for="order-email">Email (optional, for support only)</label>
         <input id="order-email" name="email" type="email" autocomplete="email" maxlength="254">
+        <label for="order-phone">Phone Number (Optional – can also enter on gateway)</label>
+        <input id="order-phone" name="phoneNumber" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. +254712345678" maxlength="20">
         <div id="mobile-fields" hidden>
           <label for="mobile-phone">M-Pesa phone number</label>
           <input id="mobile-phone" name="phoneNumber" type="tel" inputmode="tel" autocomplete="tel" placeholder="07XXXXXXXX or +2547XXXXXXXX" maxlength="20">
           <label for="mobile-name">Name (optional)</label>
           <input id="mobile-name" name="customerName" autocomplete="name" maxlength="120">
         </div>
-        <button class="btn btn-primary" type="submit">Proceed to Secure Payment</button>
+        <button class="btn btn-primary billing-submit" type="submit">Proceed to Secure Payment →</button>
       </form>
       <p id="order-error" class="billing-status billing-error" role="alert"></p>
-      <p class="billing-security-note">Never share your M-Pesa PIN or wallet recovery phrase.</p>
+      <p class="billing-security-note">Payment instructions are served over HTTPS. No card numbers are collected or stored.</p>
     </section>
 
     <section id="mobile-payment-view" class="billing-card" hidden aria-live="polite">
@@ -174,8 +169,8 @@
         <p class="address-check-hint">Check the first and last 6 characters match your wallet before sending.</p>
       </div>
       <ul id="payment-warnings" class="billing-warnings">
-        <li>Send only USDT on the Tron (TRC20) network.</li>
-        <li>Other networks or tokens are lost permanently. Do not send NFTs.</li>
+        <li><strong>Only send USDT through the TRON (TRC20) network. Transfers through other networks may result in permanent loss of funds.</strong></li>
+        <li>Do not send other tokens or NFTs.</li>
         <li>Send the exact amount shown, including the unique decimal amount.</li>
       </ul>
       <form id="confirm-payment-form">
@@ -223,8 +218,8 @@
       } catch (_) { return false; }
     })();
   </script>
-  <script src="js/billing-config.js"></script>
+  <script src="js/billing-config.js?v=1.1.0"></script>
   <script src="js/navigation.js" defer></script>
-  <script src="js/billing.js" defer></script>
+  <script src="js/billing.js?v=1.1.0" defer></script>
 </body>
 </html>

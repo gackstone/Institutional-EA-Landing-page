@@ -1,9 +1,9 @@
-import { callRpc, clientHash, enabled, environment, findSubscription, jsonBody, limited, preflight, reply, safeErrorCode } from "../_shared/billing.ts";
+import { callRpc, clientHash, paymentBackendEnabled, environment, findSubscription, jsonBody, limited, preflight, reply, safeErrorCode } from "../_shared/billing.ts";
 
 Deno.serve(async (request: Request) => {
   const early = preflight(request);
   if (early) return early;
-  if (!enabled()) return reply(request, 503, { code: "PAYMENTS_CLOSED" });
+  if (!paymentBackendEnabled()) return reply(request, 503, { code: "PAYMENTS_CLOSED" });
   try {
     const { receiptCode } = await jsonBody(request);
     const subscription = await findSubscription(receiptCode);
