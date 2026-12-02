@@ -1,26 +1,30 @@
 import { callRpc, enabled, findPayheroOrder, jsonBody, limited, preflight, receiptHash, reply, safeErrorCode, validOrderId } from "../_shared/billing.ts";
-import { payHeroRequest } from "../_shared/payhero.ts";
+import { payHeroApiUrl, payHeroRequest } from "../_shared/payhero.ts";
 import { verifyPayHeroSuccess } from "../_shared/payhero-core.mjs";
 
 async function verifyOrder(request: Request, orderId: string, code?: string, rawCallback?: unknown) {
   const order = await findPayheroOrder(orderId);
   if (!order) return reply(request, 404, { code: "ORDER_NOT_FOUND" });
   if (rawCallback !== undefined) await callRpc("save_payhero_callback", { p_order_id: orderId, p_raw_callback: rawCallback });
-  if (!order.provider_reference) return reply(request, 200, { code: "PENDING" });
-  const status = await payHeroRequest(`https://backend.payhero.co.ke/api/v2/transaction-status?reference=${encodeURIComponent(order.provider_reference)}`, { method: "GET" });
+  if (order.status === "paid") {
+    const settled = await callRpc("complete_payhero_order", {
+      p_order_id: orderId, p_provider_reference: order.provider_reference,
+      p_checkout_request_id: order.checkout_request_id, p_expiry: new Date().toISOString(),
+    });
+    const payment = settled?.[0] || settled;
+    return reply(request, 200, { code: "PAYMENT_CONFIRMED", expiresAt: payment?.expires_at || null, alreadyPaid: true });
+  }
   if (order.status !== "paid" && Date.parse(order.expires_at) <= Date.now()) {
     await callRpc("set_payhero_order_status", { p_order_id: orderId, p_status: "expired" });
     return reply(request, 200, { code: "ORDER_EXPIRED" });
   }
-  if (order.status === "paid") {
-    const already = await callRpc("complete_payhero_order", {
-      p_order_id: orderId, p_provider_reference: order.provider_reference,
-      p_checkout_request_id: order.checkout_request_id, p_expiry: status.transaction_date || new Date().toISOString(),
-    });
-    const settled = already?.[0] || already;
-    return reply(request, 200, { code: "PAYMENT_CONFIRMED", expiresAt: settled?.expires_at || null, alreadyPaid: true });
-  }
   const callback = order.raw_callback && typeof order.raw_callback === "object" ? order.raw_callback as Record<string, unknown> : null;
+  const callbackData = callback?.response && typeof callback.response === "object"
+    ? callback.response as Record<string, unknown> : callback;
+  const receiptCode = String(callbackData?.MpesaReceiptNumber || "");
+  const lookupReference = order.provider_reference || receiptCode;
+  if (!lookupReference) return reply(request, 200, { code: "PENDING" });
+  const status = await payHeroRequest(`${payHeroApiUrl("/api/v2/transaction-status")}?reference=${encodeURIComponent(lookupReference)}`, { method: "GET" });
   const verified = verifyPayHeroSuccess({ status, callback, order });
   if (verified.code === "PAYMENT_FAILED" || verified.code === "PAYMENT_CANCELLED") {
     await callRpc("set_payhero_order_status", { p_order_id: orderId, p_status: verified.code === "PAYMENT_FAILED" ? "failed" : "cancelled" });
@@ -32,8 +36,8 @@ async function verifyOrder(request: Request, orderId: string, code?: string, raw
   }
   if (!verified.ok) return reply(request, 200, { code: verified.code });
   const result = await callRpc("complete_payhero_order", {
-    p_order_id: orderId, p_provider_reference: order.provider_reference,
-    p_checkout_request_id: order.checkout_request_id, p_expiry: status.transaction_date || new Date().toISOString(),
+    p_order_id: orderId, p_provider_reference: verified.providerReference,
+    p_checkout_request_id: verified.checkoutRequestId, p_expiry: status.transaction_date || new Date().toISOString(),
   });
   const payment = result?.[0] || result;
   if (!payment?.expires_at) return reply(request, 503, { code: "API_ERROR" });

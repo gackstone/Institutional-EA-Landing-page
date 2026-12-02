@@ -1,9 +1,20 @@
-import { callRpc, environment, reply, validOrderId } from "../_shared/billing.ts";
+import { callRpc, environment, limited, reply, validOrderId } from "../_shared/billing.ts";
 
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") return reply(request, 405, { code: "METHOD_NOT_ALLOWED" });
+  const contentLength = Number(request.headers.get("content-length") || "0");
+  if (contentLength > 8192) return reply(request, 413, { code: "INVALID_REQUEST" });
+  try {
+    if (!await limited(request, "payhero-callback", 120, 60)) return reply(request, 429, { code: "RATE_LIMITED" });
+  } catch {
+    return reply(request, 503, { code: "API_ERROR" });
+  }
   let body: unknown;
-  try { body = await request.json(); } catch { return reply(request, 400, { code: "INVALID_REQUEST" }); }
+  try {
+    const raw = await request.text();
+    if (raw.length > 8192) return reply(request, 413, { code: "INVALID_REQUEST" });
+    body = JSON.parse(raw);
+  } catch { return reply(request, 400, { code: "INVALID_REQUEST" }); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return reply(request, 400, { code: "INVALID_REQUEST" });
   const callback = body as Record<string, unknown>;
   const nested = callback.response && typeof callback.response === "object" ? callback.response as Record<string, unknown> : callback;

@@ -1,4 +1,3 @@
-import { environment } from "./billing.ts";
 export { normalizeKenyanPhone } from "./payhero-core.mjs";
 
 export function payHeroCredentials() {
@@ -14,7 +13,11 @@ export function payHeroCredentials() {
 
 export async function payHeroRequest(url: string, init: RequestInit = {}) {
   const { authorization } = payHeroCredentials();
-  const response = await fetch(url, { ...init, headers: { authorization, ...(init.headers || {}) } });
+  const response = await fetch(url, {
+    ...init,
+    headers: { authorization, ...(init.headers || {}) },
+    signal: init.signal || AbortSignal.timeout(12_000),
+  });
   let body: Record<string, unknown>;
   try { body = await response.json(); } catch { throw new Error("PAYHERO_ERROR"); }
   if (!response.ok || !body || typeof body !== "object") throw new Error("PAYHERO_ERROR");
@@ -30,6 +33,13 @@ export function kesPrice(plan: string): number {
 }
 
 export function payHeroCallbackUrl() {
-  const { url } = environment();
-  return `${url}/functions/v1/payhero-callback`;
+  const callback = Deno.env.get("PAYHERO_CALLBACK_URL") || "";
+  if (!callback) throw new Error("PAYHERO_CONFIGURATION");
+  return callback;
+}
+
+export function payHeroApiUrl(path: string) {
+  const base = Deno.env.get("PAYHERO_API_BASE_URL") || "";
+  if (!base || !/^https:\/\/backend\.payhero\.co\.ke\/?$/.test(base)) throw new Error("PAYHERO_CONFIGURATION");
+  return `${base.replace(/\/+$/, "")}${path}`;
 }

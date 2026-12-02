@@ -56,7 +56,7 @@
 .billing-page form#confirm-payment-form, .billing-page form#create-order-form { display: grid; gap: 10px; }
 .billing-order-facts { display: grid; gap: 6px; margin: 18px 0; padding: 15px; border-radius: 10px; background: var(--color-surface-muted); overflow-wrap: anywhere; }
 .payment-destination { display: grid; justify-items: center; gap: 10px; margin: 18px 0; }
-.billing-qr { display: block; width: min(100%, 256px); height: auto; aspect-ratio: 1; padding: 8px; border: 1px solid var(--color-border); border-radius: 10px; background: #fff; image-rendering: pixelated; }
+.billing-qr { display: block; width: min(100%, 365px); height: auto; aspect-ratio: 1; padding: 8px; border: 1px solid var(--color-border); border-radius: 10px; background: #fff; }
 .billing-copy-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; width: 100%; }
 .grouped-address { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; min-height: 46px; padding: 10px 12px; border: 1px solid var(--color-border-strong); border-radius: 9px; background: #fff; color: var(--color-text); font: 600 .88rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; overflow-wrap: anywhere; }
 .grouped-address strong { color: var(--color-primary-hover); font-weight: 900; }

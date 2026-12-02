@@ -15,10 +15,10 @@ test("all Windows entry points carry the same guarded platform identifier", () =
   const billing = read("js/billing.js");
   assert.match(billing, /window\.IEABillingReady/);
   assert.match(billing, /get-download/);
-  assert.match(billing, /window\.location\.href = "pricing\.html"/);
+  assert.match(billing, /window\.location\.href = "\/pricing"/);
   assert.match(billing, /document\.addEventListener\("click", handleWindowsClick, true\)/);
   assert.match(billing, /if \(!data\.enabled\) \{\s*show\("#payments-closed"\);\s*return;\s*\}/);
-  assert.doesNotMatch(billing, /if \(!data\.enabled\)[\s\S]{0,200}window\.location\.href = "pricing\.html"/);
+  assert.doesNotMatch(billing, /if \(!data\.enabled\)[\s\S]{0,200}download\(/);
 });
 
 test("billing waits for server config and pricing cards collapse on narrow screens", () => {
@@ -31,25 +31,28 @@ test("billing waits for server config and pricing cards collapse on narrow scree
   assert.match(read("css/billing.css"), /@media \(max-width: 600px\)[\s\S]*?\.billing-plans \{ grid-template-columns: 1fr; \}/);
 });
 
-test("default pricing view is noindex, hidden unless server enables it, and has disabled payment options", () => {
+test("unconfigured pricing presents a checkout configuration error without the retired placeholder", () => {
   const html = read("pricing.html");
   assert.match(html, /name="robots" content="noindex,nofollow"/);
   assert.match(html, /id="pricing-view" hidden/);
-  assert.match(html, /Payments opening soon/);
+  assert.match(html, /Secure checkout is unavailable/);
+  const retiredPlaceholder = ["Payments", " opening soon"].join("");
+  assert.doesNotMatch(html, new RegExp(retiredPlaceholder, "i"));
   assert.match(html, /Monthly/);
   assert.match(html, /50 <span>USDT<\/span>/);
   assert.match(html, /300 <span>USDT<\/span>/);
   assert.match(html, /Save 300 USDT vs paying monthly \(50%\)/);
   assert.match(html, /<label class="payment-method-card">[\s\S]*?value="mobile-money"[\s\S]*?<strong>M-Pesa<\/strong>/);
-  assert.match(html, /<label class="payment-method-card is-disabled"[^>]*>[\s\S]*?value="card" disabled[\s\S]*?Credit or Debit Card[\s\S]*?Coming soon/);
+  assert.match(html, /<label class="payment-method-card">[\s\S]*?value="card"[\s\S]*?Credit or Debit Card[\s\S]*?not configured for this site/);
   assert.match(html, /does not renew automatically/);
   assert.match(html, /for legal review/);
 });
 
-test("M-Pesa and USDT are available while cards remain disabled", () => {
+test("M-Pesa and USDT are available while card selection reports missing processor configuration", () => {
   const html = read("pricing.html");
   assert.match(html, /value="mobile-money"/);
-  assert.match(html, /value="card" disabled/);
+  assert.match(html, /value="card"(?! disabled)/);
+  assert.match(read("js/billing.js"), /CARD_CONFIGURATION/);
   assert.match(html, /value="usdt-trc20" checked/);
   assert.match(html, /Proceed to Secure Payment/);
   const ui = read("js/billing.js");
@@ -82,16 +85,16 @@ test("callback is public and credential-like values are absent from the reposito
   assert.match(read("../.gitignore"), /^!\.env\.example$/m);
 });
 
-test("QR generation is local and no exchange branding is shown", () => {
+test("checkout displays the supplied QR image without generating a replacement", () => {
   const html = read("pricing.html");
   const ui = read("js/billing.js");
   const config = read("js/billing-config.js");
-  assert.match(html, /js\/vendor\/qrcode\.js/);
-  assert.doesNotMatch(html, /api\.qrserver|chart\.googleapis/i);
-  assert.match(read("js/vendor/qrcode.js"), /qr\.addData\(String\(text\)\)/);
+  assert.match(html, /src="assets\/binance-usdt-trc20-qr\.png"/);
+  assert.doesNotMatch(html, /js\/vendor\/qrcode\.js|IEAQRCode\.toCanvas/);
+  assert.deepEqual(fs.readFileSync(path.join(root, "assets/binance-usdt-trc20-qr.png")).subarray(0, 4), Buffer.from([0x89, 0x50, 0x4e, 0x47]));
   assert.match(ui, /localMockActive\(\)/);
   assert.doesNotMatch(ui, /IEABillingTestMode|test-status-scenario|test-payhero-scenario/);
-  assert.doesNotMatch(html, /Binance|Bybit|assets\/binance-logo\.png/i);
+  assert.doesNotMatch(html, /assets\/binance-logo\.png/i);
   assert.doesNotMatch(config, /anon-key-value|service-role-key-value/i);
   assert.match(read(".gitignore"), /js\/billing-local-override\.js/);
   assert.match(read("js/billing-local-override.example.js"), /enabled: true/);
@@ -143,21 +146,6 @@ test("local mock can activate only on exact loopback hostnames with ignored over
   assert.match(ui, /IEABillingLocalMockReady/);
   assert.doesNotMatch(read("pricing.html"), /URLSearchParams\(location\.search\).*testMode|testMode.*URLSearchParams/i);
   assert.match(read("pricing.html"), /Local M-Pesa payment mock is active; no payment provider is contacted/);
-});
-
-test("vendored QR renderer draws a local canvas from the raw address string", async () => {
-  const source = read("js/vendor/qrcode.js");
-  const window = {};
-  vm.runInNewContext(source, { window, Promise });
-  const rectangles = [];
-  const context = { fillRect: (...args) => rectangles.push(args), fillStyle: "" };
-  const canvas = { width: 0, height: 0, getContext: () => context };
-  const address = "LOCAL MOCK ADDRESS";
-  await window.IEAQRCode.toCanvas(canvas, address, { width: 240, margin: 2 });
-  assert.equal(canvas.width, 240);
-  assert.equal(canvas.height, 240);
-  assert.ok(rectangles.length > 100);
-  assert.match(source, /qr\.addData\(String\(text\)\)/);
 });
 
 test("billing points to the existing Supabase project and server validates payment address", () => {

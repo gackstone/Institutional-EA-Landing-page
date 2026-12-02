@@ -94,13 +94,13 @@
   }
 
   window.IEABillingReady = loadConfig().then((data) => {
-    window.IEAPaywall = data.unavailable ? true : data.enabled;
+    window.IEAPaywall = true;
     return data;
   });
 
   function showError(target, code, orderId) {
     const messages = {
-      PAYMENTS_CLOSED: "Payments are not available yet.", RATE_LIMITED: "Too many attempts. Please wait a little and try again.",
+      PAYMENTS_CLOSED: "The secure checkout configuration is incomplete. No payment has been started. Contact support for help.", RATE_LIMITED: "Too many attempts. Please wait a little and try again.",
       INVALID_PLAN: "Choose one of the listed plans and try again.", INVALID_EMAIL: "Check the email address or leave it blank.",
       ORDER_EXPIRED: "This order has expired. Create a new order to continue.", PENDING: "Payment is still pending. Once the TRON transfer is confirmed, check again.",
       TX_NOT_FOUND: "That TXID was not found as a USDT transfer to this address. Check the transaction and try again.",
@@ -114,9 +114,10 @@
       TRONGRID_ERROR: "The TRON payment service could not be reached. Try again shortly.", API_ERROR: "The service could not complete that request. Try again shortly.",
       INTERNAL_ERROR: "The service could not complete that request. Try again shortly.",
       INVALID_TXID: "Enter the 64-character transaction ID (TXID) from your wallet.",
-      INVALID_PAYMENT_METHOD: "Choose USDT (TRC20) to continue.",
+      INVALID_PAYMENT_METHOD: "Choose M-Pesa or USDT (TRC20) to continue.", CARD_CONFIGURATION: "Card processing is not configured for this site. No card details were collected; choose M-Pesa or USDT (TRC20).",
       INVALID_PHONE: "Enter a valid Kenyan mobile number, such as 0712345678.", PAYMENT_FAILED: "M-Pesa did not complete. Check the PIN prompt or try again with your M-Pesa account.",
       PAYMENT_CANCELLED: "You cancelled the M-Pesa prompt. Start a new checkout when you are ready.", STATUS_UNVERIFIED: "We could not confirm the amount and order reference yet. Your subscription has not been activated; check again shortly.",
+      PAYMENT_STATUS_UNVERIFIED: "We could not confirm whether PayHero received the request. This order is saved; check its status before starting another payment.",
       BILLING_CONFIGURATION: "Payment configuration is unavailable. Please contact support before sending any funds.",
       PAYHERO_ERROR: "M-Pesa status is temporarily unavailable. We have not activated a subscription; please check again shortly.",
     };
@@ -149,11 +150,6 @@
     setText("#payment-plan", order.plan === "annual" ? "Annual · 300 USDT · 365 days" : "Monthly · 50 USDT · 30 days");
     $("#order-support").href = supportUrl(order.orderId);
     $("#payment-status").textContent = "Waiting for payment. After sending, enter the transaction ID (TXID) and verify it.";
-    const canvas = $("#payment-qr");
-    if (window.IEAQRCode?.toCanvas) {
-      window.IEAQRCode.toCanvas(canvas, config.paymentAddress, { width: 240, margin: 2, errorCorrectionLevel: "M" })
-        .catch(() => showError("#payment-status", "API_ERROR", order.orderId));
-    } else showError("#payment-status", "API_ERROR", order.orderId);
     if (countdownTimer) clearInterval(countdownTimer);
     const update = () => {
       const remaining = Date.parse(order.expiresAt) - Date.now();
@@ -197,7 +193,7 @@
   async function download(code, statusSelector, goToPricingOnFailure = true) {
     if (!code) {
       if (statusSelector) showError(statusSelector, "RECEIPT_NOT_FOUND");
-      if (goToPricingOnFailure) window.location.href = "pricing.html";
+      if (goToPricingOnFailure) window.location.href = "/pricing";
       return false;
     }
     try {
@@ -207,7 +203,7 @@
         return true;
       }
       if (statusSelector) showError(statusSelector, result.code, pending?.orderId);
-      if (goToPricingOnFailure) window.location.href = "pricing.html";
+      if (goToPricingOnFailure) window.location.href = "/pricing";
       return false;
     } catch (_) {
       if (statusSelector) showError(statusSelector, "API_ERROR", pending?.orderId);
@@ -246,7 +242,7 @@
   async function createOrder(event) {
     event.preventDefault();
     if (localMockActive() && selectedPaymentMethod !== "mobile-money") return showError("#order-error", "INVALID_PAYMENT_METHOD");
-    if (selectedPaymentMethod === "card") return showError("#order-error", "INVALID_PAYMENT_METHOD");
+    if (selectedPaymentMethod === "card") return showError("#order-error", "CARD_CONFIGURATION");
     const button = $("#create-order-form button[type=submit]");
     button.disabled = true;
     try {
@@ -257,13 +253,16 @@
         const customerName = $("#mobile-name").value.trim();
         const result = await request("create-mobile-order", { plan: selectedPlan, phoneNumber, customerName, email, receiptCode: receipt });
         if (!result.orderId) return showError("#order-error", result.code || "API_ERROR");
+        const uncertain = result.code === "PAYMENT_STATUS_UNVERIFIED";
         const record = { orderId: result.orderId, plan: result.plan, amountKes: result.amountKes, phoneNumber,
           expiresAt: result.expiresAt, receiptCode: result.receiptCode || receipt, method: "mobile-money" };
         storePending(record);
         show("#mobile-payment-view");
         setText("#mobile-payment-phone", phoneNumber);
         setText("#mobile-payment-amount", `KES ${Number(result.amountKes).toLocaleString()}`);
-        setText("#mobile-payment-status", "Waiting for M-Pesa confirmation…");
+        setText("#mobile-payment-status", uncertain
+          ? "The request may have reached PayHero. Check this order before trying again; no subscription is active until verified."
+          : "Waiting for M-Pesa confirmation…");
         startMobilePolling(record);
         return;
       }
@@ -371,7 +370,7 @@
     event.stopImmediatePropagation();
     const code = localStorage.getItem(STORAGE_KEY);
     if (!code) {
-      window.location.href = "pricing.html";
+      window.location.href = "/pricing";
       return;
     }
     await download(code, "#release-status", true);
@@ -380,11 +379,11 @@
   function initLanding() {
     window.IEABillingReady.then((data) => {
       // Fail closed if the server setting cannot be reached.
-      window.IEAPaywall = data.unavailable ? true : data.enabled;
+      window.IEAPaywall = true;
       if (data.enabled) {
         document.addEventListener("click", handleWindowsClick, true);
         $$('[data-link="windows"]').forEach((link) => {
-          link.href = "pricing.html";
+          link.href = "/pricing";
           link.removeAttribute("target");
           link.removeAttribute("rel");
           link.removeAttribute("download");
@@ -393,15 +392,15 @@
           link.classList.remove("is-disabled", "is-loading");
         });
         $$('[data-pricing-link]').forEach((link) => {
-          link.href = link.dataset.pricingPath || "pricing.html";
+          link.href = link.dataset.pricingPath || "/pricing";
           link.hidden = false;
         });
-      } else if (data.unavailable) {
+      } else if (data.unavailable || !data.enabled) {
         document.addEventListener("click", (event) => {
           if (!event.target.closest('[data-link="windows"]')) return;
           event.preventDefault();
           event.stopImmediatePropagation();
-          window.location.href = "pricing.html";
+          window.location.href = "/pricing";
         }, true);
       }
       document.documentElement.dataset.billingReady = "true";
@@ -454,6 +453,10 @@
       const mobile = selectedPaymentMethod === "mobile-money";
       $("#mobile-fields").hidden = !mobile;
       $("#mobile-phone").required = mobile;
+      const submit = $("#create-order-form button[type=submit]");
+      submit.textContent = selectedPaymentMethod === "card" ? "Card checkout unavailable" : "Proceed to Secure Payment";
+      if (selectedPaymentMethod === "card") showError("#order-error", "CARD_CONFIGURATION");
+      else $("#order-error").textContent = "";
       updatePlanSummary();
     }));
     $$('[data-select-plan]').forEach((button) => button.addEventListener("click", () => openCheckout(button.dataset.selectPlan)));

@@ -73,7 +73,7 @@ Because there is no build step, set the project root/publish directory to `landi
 
 Billing uses the existing Institutional EA Supabase project (`itnxilvehaeokxvauujk`) and a separate `billing` schema. The Supabase CLI remote is recorded in `supabase/config.toml`; the wallet address is read from `DEPOSIT_ADDRESS`. Checkout opens automatically only when the required server secrets, positive KES plan prices, and valid Tron addresses are configured. The migrations are unapplied and Edge Functions are not deployed.
 
-The TRON QR code is generated locally in the browser by **QRCode.js 1.0.0** (Kazuhiko Arase, MIT License), vendored at `js/vendor/qrcode.js`; its license is included alongside it. The QR payload is only the plain deposit address. No QR service or CDN is called.
+The checkout displays the existing USDT TRC20 deposit QR image from the product repository. It is cropped from the supplied wallet reference without redrawing or stretching the QR. The page makes no QR service or CDN request.
 
 ### Local checkout preview
 

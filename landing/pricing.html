@@ -53,9 +53,9 @@
   <main id="main-content" class="billing-main container">
     <section id="payments-closed" class="billing-card billing-closed" aria-live="polite" hidden>
       <p class="billing-eyebrow">Institutional EA</p>
-      <h1>Payments opening soon</h1>
-      <p>Subscription payments are not available yet. Please check back soon.</p>
-      <a class="btn btn-primary" href="index.html#home">Return to the landing page</a>
+      <h1>Secure checkout is unavailable</h1>
+      <p>The payment configuration could not be verified, so no payment has been started. Please try again later or contact support for help.</p>
+      <a class="btn btn-primary" href="https://wa.me/254712052104" target="_blank" rel="noopener noreferrer">Contact support</a>
     </section>
 
     <section id="pricing-view" hidden>
@@ -113,11 +113,11 @@
           <span class="payment-method-copy"><strong>M-Pesa</strong><small>Secure STK prompt on your phone</small></span>
           <span class="payment-method-radio" aria-hidden="true"></span>
         </label>
-        <label class="payment-method-card is-disabled" aria-disabled="true">
-          <input type="radio" name="paymentMethod" value="card" disabled>
+        <label class="payment-method-card">
+          <input type="radio" name="paymentMethod" value="card">
           <span class="payment-method-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.75" y="4.75" width="18.5" height="14.5" rx="2"></rect><path d="M3.5 9h17M7 15h4"></path></svg></span>
-          <span class="payment-method-copy"><strong>Credit or Debit Card</strong><small>Card checkout is not available yet</small></span>
-          <span class="coming-soon-badge">Coming soon</span>
+          <span class="payment-method-copy"><strong>Credit or Debit Card</strong><small>Visa and Mastercard checkout is not configured for this site.</small></span>
+          <span class="payment-method-radio" aria-hidden="true"></span>
         </label>
         <label class="payment-method-card is-selected">
           <input type="radio" name="paymentMethod" value="usdt-trc20" checked>
@@ -164,7 +164,7 @@
         <p>Order expires in: <strong id="order-countdown" aria-live="off"></strong></p>
       </div>
       <div class="payment-destination">
-        <canvas id="payment-qr" class="billing-qr" role="img" aria-label="QR code containing only the Tron payment address" width="240" height="240"></canvas>
+        <img id="payment-qr" class="billing-qr" src="assets/binance-usdt-trc20-qr.png" alt="Official USDT TRC20 deposit QR code from the verified wallet reference" width="365" height="365" decoding="async">
         <label id="payment-address-label">Deposit address</label>
         <div class="billing-copy-row">
           <code id="payment-address-display" class="grouped-address" aria-labelledby="payment-address-label"><strong id="address-prefix"></strong><span id="address-middle"></span><strong id="address-suffix"></strong></code>
@@ -224,7 +224,6 @@
     })();
   </script>
   <script src="js/billing-config.js"></script>
-  <script src="js/vendor/qrcode.js" defer></script>
   <script src="js/navigation.js" defer></script>
   <script src="js/billing.js" defer></script>
 </body>

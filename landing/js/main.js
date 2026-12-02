@@ -121,7 +121,7 @@ const PLATFORM_EXT_LABELS = {
       if (platform === "windows" && window.IEAPaywall) {
         activePlatformUrls.windows = null;
         document.querySelectorAll('[data-link="windows"]').forEach((el) => {
-          el.setAttribute("href", "pricing.html");
+          el.setAttribute("href", "/pricing");
           el.removeAttribute("target");
           el.removeAttribute("rel");
           el.removeAttribute("download");
