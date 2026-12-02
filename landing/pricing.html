@@ -80,16 +80,16 @@
       <h1>SELECT PAYMENT METHOD</h1>
       <fieldset class="billing-methods" aria-label="Choose how to pay">
         <legend class="sr-only">Choose how to pay</legend>
-        <label class="payment-method-card is-disabled" aria-disabled="true">
-          <input type="radio" name="paymentMethod" value="mobile-money" disabled>
+        <label class="payment-method-card">
+          <input type="radio" name="paymentMethod" value="mobile-money">
           <span class="payment-method-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="2.75" width="14" height="18.5" rx="2.5"></rect><path d="M9 6h6M10 18h4"></path></svg></span>
-          <span class="payment-method-copy"><strong>Mobile Money (M-Pesa / Airtel)</strong><small>Instant prompt on your mobile device</small></span>
-          <span class="coming-soon-badge">Coming soon</span>
+          <span class="payment-method-copy"><strong>M-Pesa</strong><small>Secure STK prompt on your phone</small></span>
+          <span class="payment-method-radio" aria-hidden="true"></span>
         </label>
         <label class="payment-method-card is-disabled" aria-disabled="true">
           <input type="radio" name="paymentMethod" value="card" disabled>
           <span class="payment-method-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.75" y="4.75" width="18.5" height="14.5" rx="2"></rect><path d="M3.5 9h17M7 15h4"></path></svg></span>
-          <span class="payment-method-copy"><strong>Credit or Debit Card</strong><small>Visa, Mastercard, Verve via 3D Secure</small></span>
+          <span class="payment-method-copy"><strong>Credit or Debit Card</strong><small>Card checkout is not available yet</small></span>
           <span class="coming-soon-badge">Coming soon</span>
         </label>
         <label class="payment-method-card is-selected">
@@ -103,10 +103,37 @@
       <form id="create-order-form">
         <label for="order-email">Email (optional, for support only)</label>
         <input id="order-email" name="email" type="email" autocomplete="email" maxlength="254">
+        <div id="mobile-fields" hidden>
+          <label for="mobile-phone">M-Pesa phone number</label>
+          <input id="mobile-phone" name="phoneNumber" type="tel" inputmode="tel" autocomplete="tel" placeholder="07XXXXXXXX or +2547XXXXXXXX" maxlength="20">
+          <label for="mobile-name">Name (optional)</label>
+          <input id="mobile-name" name="customerName" autocomplete="name" maxlength="120">
+        </div>
         <button class="btn btn-primary" type="submit">Proceed to Secure Payment</button>
       </form>
       <p id="order-error" class="billing-status billing-error" role="alert"></p>
-      <p class="billing-security-note">Payments are sent directly on the Tron network. We never ask for your wallet's private keys or seed phrase.</p>
+      <p class="billing-security-note">Never share your M-Pesa PIN or wallet recovery phrase.</p>
+    </section>
+
+    <section id="mobile-payment-view" class="billing-card" hidden aria-live="polite">
+      <p class="billing-eyebrow">M-Pesa</p>
+      <h1>Check your phone and enter your PIN</h1>
+      <p>Approve the payment prompt sent to <strong id="mobile-payment-phone"></strong>.</p>
+      <p>Amount: <strong id="mobile-payment-amount"></strong></p>
+      <p>Order expires in: <strong id="mobile-order-countdown"></strong></p>
+      <p id="mobile-payment-status" class="billing-status" role="status" aria-live="polite">Waiting for M-Pesa confirmation…</p>
+      <details id="test-payhero-tools" class="test-status-tools" hidden>
+        <summary>Test M-Pesa responses</summary>
+        <label for="test-payhero-scenario">Select a mocked response</label>
+        <select id="test-payhero-scenario">
+          <option value="pending">Waiting for payment</option>
+          <option value="confirmed">Payment successful</option>
+          <option value="failed">Payment failed / wrong PIN</option>
+          <option value="cancelled">Payment cancelled</option>
+          <option value="timeout">Order timed out</option>
+        </select>
+      </details>
+      <button class="btn btn-secondary" type="button" data-cancel-mobile>Cancel checkout</button>
     </section>
 
     <section id="payment-view" class="billing-card" hidden>
@@ -150,6 +177,9 @@
           <option value="wrong-amount">Wrong amount</option>
           <option value="wrong-token">Wrong network or token</option>
           <option value="txid-used">TXID already used</option>
+          <option value="failed">M-Pesa failed</option>
+          <option value="cancelled">M-Pesa cancelled</option>
+          <option value="timeout">Order timed out</option>
         </select>
       </details>
       <p id="payment-status" class="billing-status" role="status" aria-live="polite"></p>

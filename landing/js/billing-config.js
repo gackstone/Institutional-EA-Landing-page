@@ -1,5 +1,5 @@
-/* Public billing configuration. PAYWALL_ENABLED is controlled by the Supabase
-   function secret and returned by billing-config; the browser never decides it. */
+/* Public project configuration only. Checkout opens from validated server config;
+   never put PayHero credentials or Supabase service-role credentials in this file. */
 window.IEABillingConfig = Object.freeze({
   projectRef: "itnxilvehaeokxvauujk",
   supabaseUrl: "https://itnxilvehaeokxvauujk.supabase.co",

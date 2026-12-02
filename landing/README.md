@@ -71,7 +71,7 @@ Because there is no build step, set the project root/publish directory to `landi
 
 ## Subscription Billing
 
-Billing uses the existing Institutional EA Supabase project (`itnxilvehaeokxvauujk`) and a separate `billing` schema. The Supabase CLI remote is recorded in `supabase/config.toml`; the wallet address is read from the `DEPOSIT_ADDRESS` Supabase secret. The paywall remains disabled by default. No migration has been applied and no Edge Function has been deployed.
+Billing uses the existing Institutional EA Supabase project (`itnxilvehaeokxvauujk`) and a separate `billing` schema. The Supabase CLI remote is recorded in `supabase/config.toml`; the wallet address is read from `DEPOSIT_ADDRESS`. Checkout opens automatically only when the required server secrets, positive KES plan prices, and valid Tron addresses are configured. The migrations are unapplied and Edge Functions are not deployed.
 
 The TRON QR code is generated locally in the browser by **QRCode.js 1.0.0** (Kazuhiko Arase, MIT License), vendored at `js/vendor/qrcode.js`; its license is included alongside it. The QR payload is only the plain deposit address. No QR service or CDN is called.
 
@@ -88,7 +88,7 @@ Open `http://localhost:3000/pricing?plan=monthly&testMode=1`. The banner marks t
 
 The override is ignored by Git and the loader refuses to activate it outside localhost. The committed config cannot enable the test flow.
 
-Review [BILLING-DEPLOYMENT.md](BILLING-DEPLOYMENT.md) before preparing any hosted billing. It lists the required Supabase secrets and production steps; keep `PAYWALL_ENABLED=false` until the backend and payment address have been checked.
+Review [BILLING-DEPLOYMENT.md](BILLING-DEPLOYMENT.md) before preparing hosted billing. It lists the required Supabase secrets, KES price settings, callback URL, migration, and production steps.
 
 Run the page and billing unit checks with:
 
