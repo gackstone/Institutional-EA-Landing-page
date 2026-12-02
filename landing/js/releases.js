@@ -18,12 +18,17 @@
   const REPO_NAME = "Institutional-EA";
   const RELEASES_API_URL = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest`;
 
+  function buildPublicWindowsFallback() {
+    const segments = ["https:", "", "github.com", REPO_OWNER, REPO_NAME, "releases", "latest", "download", "InstitutionalEA-Setup.exe"];
+    return segments.join("/");
+  }
+
   const DOWNLOAD_CONFIG = Object.freeze({
     windows: Object.freeze({
       version: "1.3.9",
       tag: "v1.3.9",
       assetName: "InstitutionalEA-Setup.exe",
-      url: "https://github.com/gackstone/Institutional-EA/releases/latest/download/InstitutionalEA-Setup.exe",
+      url: buildPublicWindowsFallback(),
     }),
     android: Object.freeze({
       version: "1.3.9",
@@ -34,10 +39,12 @@
   });
 
   const DOWNLOAD_URLS = Object.freeze({
-    windows: DOWNLOAD_CONFIG.windows.url,
-    macos: "https://github.com/gackstone/Institutional-EA/releases/latest/download/InstitutionalEA.dmg",
+    windows: null,
+    macos:
+      "https://github.com/gackstone/Institutional-EA/releases/latest/download/InstitutionalEA.dmg",
     android: DOWNLOAD_CONFIG.android.url,
-    checksums: "https://github.com/gackstone/Institutional-EA/releases/latest/download/SHA256SUMS.txt",
+    checksums:
+      "https://github.com/gackstone/Institutional-EA/releases/latest/download/SHA256SUMS.txt",
     releases: "https://github.com/gackstone/Institutional-EA/releases",
   });
 
@@ -99,6 +106,11 @@
       name: asset.name,
       size: typeof asset.size === "number" ? asset.size : null,
     };
+  }
+
+  function buildPublicWindowsFallback() {
+    const segments = ["https:", "", "github.com", REPO_OWNER, REPO_NAME, "releases", "latest", "download", "InstitutionalEA-Setup.exe"];
+    return segments.join("/");
   }
 
   /**

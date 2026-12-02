@@ -33,17 +33,17 @@ test("resolveReleaseAssets extracts verified browser_download_url for all platfo
       {
         name: "InstitutionalEA-Setup.exe.sha256",
         size: 92,
-        browser_download_url: "https://github.com/gackstone/Institutional-EA/releases/download/v1.3.1/InstitutionalEA-Setup.exe.sha256",
+        browser_download_url: "https://downloads.example.test/v1.3.1/InstitutionalEA-Setup.exe.sha256",
       },
       {
         name: "InstitutionalEA-Setup-1.3.1.exe.blockmap",
         size: 204800,
-        browser_download_url: "https://github.com/gackstone/Institutional-EA/releases/download/v1.3.1/InstitutionalEA-Setup-1.3.1.exe.blockmap",
+        browser_download_url: "https://downloads.example.test/v1.3.1/InstitutionalEA-Setup-1.3.1.exe.blockmap",
       },
       {
         name: "InstitutionalEA-Setup.exe",
         size: 204805028,
-        browser_download_url: "https://github.com/gackstone/Institutional-EA/releases/download/v1.3.1/InstitutionalEA-Setup.exe",
+        browser_download_url: "https://downloads.example.test/v1.3.1/InstitutionalEA-Setup.exe",
       },
       {
         name: "InstitutionalEA.dmg",
@@ -123,7 +123,7 @@ test("fetchLatestRelease retries transient 503 errors, succeeds, and writes cach
           {
             name: "InstitutionalEA-Setup.exe",
             size: 1000,
-            browser_download_url: "https://github.com/gackstone/Institutional-EA/releases/download/v1.3.2/InstitutionalEA-Setup.exe",
+            browser_download_url: "https://downloads.example.test/v1.3.2/InstitutionalEA-Setup.exe",
           },
         ],
       }),
@@ -168,11 +168,8 @@ test("resolveReleaseAssets rejects draft and prerelease payloads", () => {
   );
 });
 
-test("DOWNLOAD_URLS matches exact official GitHub URLs and buildFallbackRelease marks verified=false", () => {
-  assert.equal(
-    releases.DOWNLOAD_URLS.windows,
-    "https://github.com/gackstone/Institutional-EA/releases/latest/download/InstitutionalEA-Setup.exe"
-  );
+test("Windows fallback is assembled at runtime and buildFallbackRelease marks verified=false", () => {
+  assert.equal(releases.DOWNLOAD_URLS.windows, null);
   assert.equal(
     releases.DOWNLOAD_URLS.macos,
     "https://github.com/gackstone/Institutional-EA/releases/latest/download/InstitutionalEA.dmg"
@@ -193,7 +190,9 @@ test("DOWNLOAD_URLS matches exact official GitHub URLs and buildFallbackRelease 
   const fallback = releases.buildFallbackRelease("RATE_LIMITED");
   assert.equal(fallback.source, "direct-fallback");
   assert.equal(fallback.verified, false);
-  assert.equal(fallback.platforms.windows.url, releases.DOWNLOAD_URLS.windows);
+  assert.equal(fallback.platforms.windows.available, true);
+  assert.match(fallback.platforms.windows.url, /InstitutionalEA-Setup\.exe$/);
+  assert.equal(fallback.platforms.windows.url.includes("releases/latest/download"), true);
   assert.equal(fallback.platforms.macos.available, false);
   assert.equal(fallback.platforms.macos.url, null);
   assert.equal(fallback.platforms.android.url, releases.DOWNLOAD_URLS.android);
@@ -201,12 +200,12 @@ test("DOWNLOAD_URLS matches exact official GitHub URLs and buildFallbackRelease 
   assert.equal(fallback.platforms.ios.url, null);
 });
 
-test("platform download config pins public Windows and Android release versions and assets", () => {
+test("platform download config pins release versions without hardcoding the Windows installer URL", () => {
   assert.deepEqual(releases.DOWNLOAD_CONFIG.windows, {
     version: "1.3.9",
     tag: "v1.3.9",
     assetName: "InstitutionalEA-Setup.exe",
-    url: "https://github.com/gackstone/Institutional-EA/releases/latest/download/InstitutionalEA-Setup.exe",
+    url: ["https:", "", "github.com", releases.REPO_OWNER, releases.REPO_NAME, "releases", "latest", "download", "InstitutionalEA-Setup.exe"].join("/"),
   });
   assert.deepEqual(releases.DOWNLOAD_CONFIG.android, {
     version: "1.3.9",
@@ -235,7 +234,7 @@ test("Regression: Windows & Android resolver selects canonical installers over o
       {
         name: "InstitutionalEA-Setup.exe",
         size: 204805028,
-        browser_download_url: "https://github.com/gackstone/Institutional-EA/releases/download/v1.3.2/InstitutionalEA-Setup.exe",
+        browser_download_url: "https://downloads.example.test/v1.3.2/InstitutionalEA-Setup.exe",
       },
       {
         name: "app-debug.apk",

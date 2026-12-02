@@ -118,6 +118,22 @@ const PLATFORM_EXT_LABELS = {
       const isAvailable = Boolean(entry.available && entry.url);
       activePlatformUrls[platform] = isAvailable ? entry.url : null;
 
+      if (platform === "windows" && window.IEAPaywall) {
+        activePlatformUrls.windows = null;
+        document.querySelectorAll('[data-link="windows"]').forEach((el) => {
+          el.setAttribute("href", "pricing.html");
+          el.removeAttribute("target");
+          el.removeAttribute("rel");
+          el.removeAttribute("download");
+          el.removeAttribute("aria-busy");
+          el.removeAttribute("aria-disabled");
+          el.removeAttribute("tabindex");
+          el.classList.remove("is-disabled", "is-loading");
+          el.classList.add("is-paywalled");
+        });
+        return;
+      }
+
       document.querySelectorAll(`[data-link="${platform}"]`).forEach((el) => {
         const isDropdown = el.classList.contains("dropdown-item");
         el.removeAttribute("aria-busy");
@@ -340,6 +356,7 @@ const PLATFORM_EXT_LABELS = {
    * and safe direct-URL fallback on transient API errors (never concealing HTTP 404).
    */
   async function loadLatestRelease(options) {
+    if (window.IEABillingReady) await window.IEABillingReady;
     const opts = options || {};
     const releasesApi = window.IEAReleases;
     if (!releasesApi) return;

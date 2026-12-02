@@ -68,3 +68,13 @@ Because there is no build step, set the project root/publish directory to `landi
 - **Vercel**: Import the repository, set **Root Directory** to `landing`, **Framework Preset** to `Other`, and leave Build Command empty.
 - **GitHub Pages**: Deploy the `landing/` folder via a GitHub Actions workflow using `actions/upload-pages-artifact` with `path: landing`, or publish the `landing/` contents to your Pages branch.
 - **Netlify / Cloudflare Pages**: Set **Publish directory** (or **Build output directory**) to `landing` with no build command.
+
+## Subscription Billing
+
+Billing is disabled by default. Review [BILLING-DEPLOYMENT.md](BILLING-DEPLOYMENT.md) before creating or configuring the separate Supabase project. Apply the SQL migration only after review. No database migration has been applied by this change.
+
+Run the page and billing unit checks with:
+
+```bash
+node --test tests/*.test.mjs
+```

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="theme-color" content="#ffffff">
+  <title>Pricing — Institutional EA</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/billing.css">
+</head>
+<body class="billing-page">
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+  <header class="site-header">
+    <div class="container nav-container">
+      <a href="index.html#home" class="brand" aria-label="Institutional EA home">
+        <span class="brand-tile"><img src="assets/logo.png" alt="" width="462" height="512" class="brand-logo-img"></span>
+        <span class="brand-text"><span class="brand-name">Institutional EA</span><span class="brand-subtext">powered by arcade fx</span></span>
+      </a>
+      <a class="billing-back" href="index.html#home">Back to home</a>
+    </div>
+  </header>
+
+  <main id="main-content" class="billing-main container">
+    <section id="payments-closed" class="billing-card billing-closed" aria-live="polite" hidden>
+      <p class="billing-eyebrow">Institutional EA</p>
+      <h1>Payments opening soon</h1>
+      <p>Subscription payments are not available yet. Please check back soon.</p>
+      <a class="btn btn-primary" href="index.html#home">Return to the landing page</a>
+    </section>
+
+    <section id="pricing-view" hidden>
+      <header class="billing-heading">
+        <p class="billing-eyebrow">Choose your access</p>
+        <h1>Institutional EA for Windows</h1>
+        <p>Both plans include the Windows desktop companion app, an interactive chart with bot drawings, Start / Pause / Stop controls, and mobile monitoring of bot activity and charts.</p>
+      </header>
+
+      <div class="billing-plans" role="group" aria-label="Subscription plans">
+        <article class="billing-plan">
+          <p class="billing-eyebrow">Monthly</p>
+          <h2>50 <span>USDT</span></h2>
+          <p>30 days of access</p>
+          <button class="btn btn-primary" type="button" data-select-plan="monthly">Choose monthly</button>
+        </article>
+        <article class="billing-plan billing-plan-featured">
+          <p class="billing-eyebrow">Annual</p>
+          <h2>300 <span>USDT</span></h2>
+          <p>365 days of access</p>
+          <p class="billing-savings">Save 300 USDT vs paying monthly (50%)</p>
+          <button class="btn btn-primary" type="button" data-select-plan="annual">Choose annual</button>
+        </article>
+      </div>
+
+      <section class="billing-card billing-restore" aria-labelledby="restore-title">
+        <h2 id="restore-title">Already subscribed? Restore access</h2>
+        <form id="restore-form" class="billing-inline-form">
+          <label for="restore-code">Receipt code</label>
+          <input id="restore-code" name="receiptCode" autocomplete="off" required maxlength="100">
+          <button class="btn btn-secondary" type="submit">Restore access</button>
+        </form>
+        <p id="restore-result" class="billing-status" role="status" aria-live="polite"></p>
+        <div id="restore-success" class="billing-success" hidden>
+          <p>Subscription status: <strong data-subscription-status></strong></p>
+          <p>Access expires: <time data-subscription-expiry></time></p>
+          <div class="billing-actions">
+            <button class="btn btn-primary" type="button" data-download>Download again</button>
+            <button class="btn btn-secondary" type="button" data-renew>Renew</button>
+          </div>
+        </div>
+      </section>
+      <p class="billing-terms">Digital product. Access is prepaid and does not renew automatically. Wrong-network or wrong-amount transfers are the sender's responsibility. <strong>Terms and refund note for legal review.</strong></p>
+    </section>
+
+    <section id="checkout-view" class="billing-card" hidden>
+      <button class="billing-text-button" type="button" data-back-pricing>← Back to plans</button>
+      <h1>Pay with Binance</h1>
+      <fieldset class="billing-methods">
+        <legend>Payment method</legend>
+        <label class="billing-method is-selected"><input type="radio" name="paymentMethod" value="binance" checked><span>Binance · USDT on TRON (TRC20)</span></label>
+        <label class="billing-method is-disabled"><input type="radio" name="paymentMethod" value="mobile-money" disabled><span>Mobile Money</span><span class="store-badge-soon">Coming soon</span></label>
+        <label class="billing-method is-disabled"><input type="radio" name="paymentMethod" value="card" disabled><span>Card</span><span class="store-badge-soon">Coming soon</span></label>
+      </fieldset>
+      <div class="billing-selected-plan" id="selected-plan"></div>
+      <form id="create-order-form">
+        <label for="order-email">Email (optional, for support only)</label>
+        <input id="order-email" name="email" type="email" autocomplete="email" maxlength="254">
+        <button class="btn btn-primary" type="submit">Create payment order</button>
+      </form>
+      <p id="order-error" class="billing-status billing-error" role="alert"></p>
+    </section>
+
+    <section id="payment-view" class="billing-card" hidden>
+      <button class="billing-text-button" type="button" data-back-pricing>← Back to plans</button>
+      <div class="payment-method-heading">
+        <img src="assets/binance-logo.png" alt="Binance" width="300" height="75">
+        <h1>Complete your payment</h1>
+      </div>
+      <div class="billing-order-facts">
+        <p>Send exactly <strong><span id="exact-amount"></span> USDT</strong></p>
+        <p>Network: <strong>TRON (TRC20)</strong></p>
+        <p>Order ID: <code id="order-id"></code></p>
+        <p>Order expires in: <strong id="order-countdown" aria-live="off"></strong></p>
+      </div>
+      <div class="payment-destination">
+        <div id="payment-qr" class="billing-qr" role="img" aria-label="QR code for the USDT TRC20 payment address"></div>
+        <label for="payment-address">Deposit address</label>
+        <div class="billing-copy-row">
+          <input id="payment-address" readonly aria-describedby="payment-warnings">
+          <button class="btn btn-secondary" type="button" data-copy-address>Copy address</button>
+        </div>
+      </div>
+      <ul id="payment-warnings" class="billing-warnings">
+        <li>Send USDT using TRC20 only.</li>
+        <li>Send the exact amount shown. Add your exchange's withdrawal fee so the received amount equals the exact amount.</li>
+        <li>A wrong network or amount may be lost or delayed.</li>
+      </ul>
+      <form id="confirm-payment-form">
+        <label for="payment-txid">Transaction ID (optional)</label>
+        <input id="payment-txid" name="txid" autocomplete="off" spellcheck="false" maxlength="64" pattern="[A-Fa-f0-9]{64}">
+        <button class="btn btn-primary" type="submit">I have paid, check payment</button>
+      </form>
+      <p id="payment-status" class="billing-status" role="status" aria-live="polite"></p>
+      <a id="order-support" class="billing-support" target="_blank" rel="noopener noreferrer">WhatsApp support about this order</a>
+    </section>
+
+    <section id="receipt-view" class="billing-card" hidden>
+      <div class="billing-confirmed" role="status"><span aria-hidden="true">✓</span> Payment confirmed</div>
+      <h1>Your Windows access is ready</h1>
+      <div id="receipt-code-panel" class="receipt-code-panel" hidden>
+        <p>Save this receipt code. It is shown once and is needed to restore access.</p>
+        <code id="receipt-code"></code>
+        <button class="btn btn-secondary" type="button" data-copy-receipt>Copy receipt code</button>
+      </div>
+      <p>Access expires: <time id="receipt-expiry"></time></p>
+      <button class="btn btn-primary" type="button" data-download>Download InstitutionalEA-Setup.exe</button>
+      <p class="billing-download-note">Windows warning? <strong>More info</strong>, <strong>Run anyway</strong>. <a href="index.html#windows-install-help">See steps</a>.</p>
+      <button class="btn btn-secondary" type="button" data-renew>Renew</button>
+      <p id="download-status" class="billing-status" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <script src="js/billing-config.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+  <script src="js/billing.js" defer></script>
+</body>
+</html>
