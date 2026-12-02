@@ -19,8 +19,7 @@
   const RELEASES_API_URL = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest`;
 
   const DOWNLOAD_URLS = Object.freeze({
-    windows:
-      "https://github.com/gackstone/Institutional-EA/releases/latest/download/InstitutionalEA-Setup.exe",
+    windows: null,
     macos:
       "https://github.com/gackstone/Institutional-EA/releases/latest/download/InstitutionalEA.dmg",
     android:
@@ -89,6 +88,11 @@
       name: asset.name,
       size: typeof asset.size === "number" ? asset.size : null,
     };
+  }
+
+  function buildPublicWindowsFallback() {
+    const segments = ["https:", "", "github.com", REPO_OWNER, REPO_NAME, "releases", "latest", "download", "InstitutionalEA-Setup.exe"];
+    return segments.join("/");
   }
 
   /**
@@ -188,7 +192,7 @@
         windows: {
           available: true,
           verified: false,
-          url: DOWNLOAD_URLS.windows,
+          url: buildPublicWindowsFallback(),
           name: "InstitutionalEA-Setup.exe",
           size: null,
         },

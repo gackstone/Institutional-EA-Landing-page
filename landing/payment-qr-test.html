@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Payment QR check — Institutional EA</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/billing.css">
+</head>
+<body class="billing-page">
+  <main class="billing-main container">
+    <section class="billing-card">
+      <h1>Check the payment QR</h1>
+      <p>Scan this QR in the Binance app and compare the deposit address character by character with the address shown below.</p>
+      <div id="test-qr" class="billing-qr" role="img" aria-label="Generated TRON payment address QR code"></div>
+      <p>Network: <strong>TRON (TRC20)</strong></p>
+      <code id="test-address">Loading the server-configured address…</code>
+      <p id="test-status" role="status" aria-live="polite"></p>
+    </section>
+  </main>
+  <script src="js/billing-config.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+  <script defer>
+    document.addEventListener("DOMContentLoaded", async () => {
+      const status = document.getElementById("test-status");
+      try {
+        const response = await fetch(`${window.IEABillingConfig.functionBase}/billing-config`);
+        if (!response.ok) throw new Error("Configuration unavailable");
+        const config = await response.json();
+        if (!config.paymentAddress || !window.QRCode) throw new Error("QR configuration unavailable");
+        document.getElementById("test-address").textContent = config.paymentAddress;
+        new window.QRCode(document.getElementById("test-qr"), { text: config.paymentAddress, width: 280, height: 280, correctLevel: window.QRCode.CorrectLevel.M });
+        status.textContent = "QR generated from the configured deposit address.";
+      } catch (_) {
+        status.textContent = "Unable to load the configured address. Check the payment configuration before scanning.";
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+project_id = "institutional-ea-billing"
+
+[functions.billing-config]
+verify_jwt = false
+
+[functions.create-order]
+verify_jwt = false
+
+[functions.check-payment]
+verify_jwt = false
+
+[functions.restore]
+verify_jwt = false
+
+[functions.get-download]
+verify_jwt = false
+
+[functions.subscription-status]
+verify_jwt = false
