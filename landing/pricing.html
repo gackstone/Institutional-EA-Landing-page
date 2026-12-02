@@ -8,7 +8,7 @@
   <title>Pricing — Institutional EA</title>
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/billing.css?v=1.1.0">
+  <link rel="stylesheet" href="css/billing.css?v=1.2.0">
 </head>
 <body class="billing-page">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -49,26 +49,40 @@
     <section class="billing-card">
       <p class="billing-eyebrow">Choose your access</p>
       <h1>Institutional EA for Windows</h1>
-      <div class="billing-plan billing-plan-featured">
-        <p class="billing-eyebrow">Monthly subscription</p>
-        <h2>$50 <span>USD</span></h2>
-        <p>30 days of access. Payment by direct USDT transfer is listed in the secure account portal.</p>
-        <p class="billing-security-note">Wallet transfers accept USDT on TRON (TRC20) only. Payment remains pending until an administrator verifies the transaction.</p>
-        <a class="btn btn-primary" href="https://arcadefx.live/account/subscription">Sign in to create a secure payment invoice</a>
-      </div>
+      <fieldset class="billing-plans" aria-label="Choose a subscription package">
+        <legend>Choose your package</legend>
+        <label class="billing-plan billing-plan-featured">
+          <input type="radio" name="subscriptionPlan" value="monthly" checked>
+          <span class="billing-plan-copy">
+            <span class="billing-eyebrow">Monthly package</span>
+            <strong class="billing-price">$50 <span>USD</span></strong>
+            <span class="billing-plan-description">30 days of access</span>
+          </span>
+          <span class="billing-plan-status available-badge">AVAILABLE</span>
+        </label>
+        <label class="billing-plan billing-plan-coming-soon" aria-disabled="true">
+          <input type="radio" name="subscriptionPlan" value="annual" disabled>
+          <span class="billing-plan-copy">
+            <span class="billing-eyebrow">Annual package</span>
+            <strong class="billing-price">$300 <span>USD</span></strong>
+            <span class="billing-plan-description">365 days of access · Save $300 compared with 12 monthly payments</span>
+          </span>
+          <span class="billing-plan-status coming-soon-badge">COMING SOON</span>
+        </label>
+      </fieldset>
       <fieldset class="billing-methods" aria-label="Choose how to pay">
         <legend>Payment method</legend>
         <label class="payment-method-card is-disabled" aria-disabled="true">
           <input type="radio" name="paymentMethod" value="mobile-money" disabled>
           <span class="payment-method-icon payment-method-icon-mobile" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="2.75" width="14" height="18.5" rx="2.5"></rect><path d="M9 6h6M10 18h4"></path></svg></span>
           <span class="payment-method-copy"><strong>Mobile Money (M-Pesa / Airtel)</strong><small>Instant prompt on your mobile device. PayHero integration coming soon.</small></span>
-          <span class="coming-soon-ribbon" aria-label="Coming soon">COMING SOON</span>
+          <span class="coming-soon-badge">COMING SOON</span>
         </label>
         <label class="payment-method-card is-disabled" aria-disabled="true">
           <input type="radio" name="paymentMethod" value="card" disabled>
           <span class="payment-method-icon payment-method-icon-card" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.75" y="4.75" width="18.5" height="14.5" rx="2"></rect><path d="M3.5 9h17M7 15h4"></path></svg></span>
           <span class="payment-method-copy"><strong>Credit or Debit Card</strong><small>Visa, Mastercard, Verve via 3D Secure.</small></span>
-          <span class="coming-soon-ribbon" aria-label="Coming soon">COMING SOON</span>
+          <span class="coming-soon-badge">COMING SOON</span>
         </label>
         <label class="payment-method-card is-selected payment-method-binance">
           <input type="radio" name="paymentMethod" value="usdt-trc20" checked>
@@ -77,6 +91,7 @@
           <span class="available-badge">AVAILABLE</span>
         </label>
       </fieldset>
+      <a class="btn btn-primary billing-proceed" href="https://arcadefx.live/account/subscription">Proceed to Secure Payment <span aria-hidden="true">→</span></a>
       <p class="billing-terms">Digital product. Access is prepaid and does not renew automatically.</p>
     </section>
   </main>

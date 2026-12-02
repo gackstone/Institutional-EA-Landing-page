@@ -7,12 +7,18 @@ import { fileURLToPath } from "node:url";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
-test("pricing directs customers to the authenticated invoice portal", () => {
+test("pricing lists subscription packages and directs customers to the invoice portal", () => {
   const html = read("pricing.html");
+  assert.match(html, /Monthly package/);
   assert.match(html, /\$50 <span>USD<\/span>/);
+  assert.match(html, /value="monthly" checked/);
+  assert.match(html, /Annual package/);
+  assert.match(html, /\$300 <span>USD<\/span>/);
+  assert.match(html, /365 days of access/);
+  assert.match(html, /value="annual" disabled/);
   assert.match(html, /30 days of access/);
   assert.match(html, /https:\/\/arcadefx\.live\/account\/subscription/);
-  assert.match(html, /Payment remains pending until an administrator verifies/);
+  assert.match(html, /Admin verification required/);
   assert.doesNotMatch(html, /instant TXID verify|id="create-order-form"|js\/billing\.js|js\/billing-config\.js/);
 });
 
