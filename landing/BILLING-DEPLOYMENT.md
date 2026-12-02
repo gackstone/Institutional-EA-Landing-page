@@ -1,32 +1,32 @@
-# Subscription payments deployment
+# TRC20 checkout deployment
 
-The site remains static. Billing uses Supabase Edge Functions and a dedicated `billing` schema. Create a **separate Supabase project** for billing so customer receipts, payment events, and private installer access have their own keys, database, and operational boundary, separate from Companion data.
+The landing page uses the existing Institutional EA Supabase project, project ref `itnxilvehaeokxvauujk`. The billing tables stay in the separate `billing` schema. The new checkout migration is not applied, the functions are not deployed, and billing remains closed by default.
 
-The authoritative paywall switch is the Supabase secret `PAYWALL_ENABLED`. It is absent/off by default. The public landing page reads it from the `billing-config` function. The browser never decides whether a payment or subscription is valid.
+## Supabase configuration
 
-## Prepare the project
-
-1. Create the dedicated Supabase project and configure its database password. Set the project reference and database connection string in your own PowerShell environment; do not place credentials in this repository:
+1. From the `landing/` directory, link the CLI to the existing project:
 
    ```powershell
-   $env:SUPABASE_PROJECT_REF = "your-project-ref"
+   $env:SUPABASE_PROJECT_REF = "itnxilvehaeokxvauujk"
+   supabase link --project-ref $env:SUPABASE_PROJECT_REF
    ```
 
-2. From the `landing` directory, link the CLI and apply the reviewed migration **only after you approve it**:
+   `supabase/config.toml` also records the existing project under `[remotes.production]`.
+
+2. Review the SQL changes before applying either migration. First run a dry-run and inspect the output. Do not apply migrations until you approve them:
 
    ```powershell
-   supabase link --project-ref $env:SUPABASE_PROJECT_REF
    supabase db push --remote --dry-run
    supabase db push --remote
    ```
 
-   Migration file: `supabase/migrations/20261202000001_billing.sql`. This migration has not been applied.
+   The TRC20 checkout migration is `supabase/migrations/20261202000002_trc20_checkout.sql`. It shortens open order validity to 30 minutes and ensures transaction IDs remain unique.
 
-3. In Supabase **Project Settings → API → Exposed schemas**, add `billing`. Keep the schema grants and RLS settings from the migration. Do not create anon or authenticated policies.
-4. Create a Storage bucket named `installers`, set it to **private**, and upload the approved installer at the bucket root as `InstitutionalEA-Setup.exe`. Do not enable public access.
-5. Set `BILLING_SERVICE_ROLE_KEY`, `TRONGRID_API_KEY`, `RECEIPT_HASH_SECRET`, `DEPOSIT_ADDRESS`, `USDT_TRC20_CONTRACT`, and `PAYWALL_ENABLED=false` in the Supabase secret store. `SUPABASE_URL` is injected by Supabase. Generate a unique high-entropy receipt hash secret. The Edge Functions never log request or provider payloads.
-6. Set the public Supabase project URL, anon key, and Edge Function base URL in `js/billing-config.js`. The anon key is public; do not put the service-role key there.
-7. From `landing`, deploy the six public functions. Gateway JWT checks are disabled; the handlers enforce the live-site origin, validate inputs, and apply server-side rate limits. These endpoints intentionally do not require a user account:
+3. In Supabase **Project Settings → API → Exposed schemas**, expose `billing`. Keep its row level security and grants as defined in the migrations. Do not add anonymous or authenticated policies.
+4. Create a private Storage bucket named `installers` and upload the approved Windows installer as `InstitutionalEA-Setup.exe`. Do not enable public access.
+5. In Supabase secrets, configure `BILLING_SERVICE_ROLE_KEY`, `TRONGRID_API_KEY`, `RECEIPT_HASH_SECRET`, `DEPOSIT_ADDRESS`, `USDT_TRC20_CONTRACT`, `INSTALLER_BUCKET`, and `PAYWALL_ENABLED=false`. The confirmed Binance wallet setting is `DEPOSIT_ADDRESS`. Never place its value, service-role key, TronGrid key, or receipt secret in Git. The official USDT TRC20 contract is `TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t`, listed on [Tether’s supported protocols page](https://tether.to/en/supported-protocols/).
+6. Fill the public project URL and anon key in `js/billing-config.js` using the project’s public client settings. Do not add the service-role key there. The project ref and URL are already set; the anon key intentionally remains a placeholder in Git.
+7. Deploy these six Edge Functions only when you are ready to configure the backend. `PAYWALL_ENABLED` must remain false:
 
    ```powershell
    supabase functions deploy billing-config --project-ref $env:SUPABASE_PROJECT_REF
@@ -37,31 +37,17 @@ The authoritative paywall switch is the Supabase secret `PAYWALL_ENABLED`. It is
    supabase functions deploy subscription-status --project-ref $env:SUPABASE_PROJECT_REF
    ```
 
-8. Visit `https://arcadefx.live/payment-qr-test.html` after the static files and `billing-config` function are deployed. Scan with the Binance app and compare every character of its TRC20 deposit address with the displayed configured address. Do not enable payments until they match.
-9. Use TRON Nile or Shasta for development checks. Never send real funds in development.
-10. Remove `InstitutionalEA-Setup.exe` from every public GitHub Release. In the product repository's release workflow, remove the `.exe` from release asset upload steps so future releases cannot publish it again. This landing-page task does not modify the product repository or its workflow.
-11. Before opening sales, briefly enable the flow for a controlled production smoke test. From a wallet the operator controls, complete one full monthly order (50 USDT plus its order suffix, with the withdrawal fee added so the received amount is exact). Confirm solidification, exact amount, unique TXID, subscription expiry, and a signed download that expires after five minutes. Then set `PAYWALL_ENABLED=false` again. The live order flow is reachable during this test window.
-12. Confirm the installer exists only in the private bucket, the signed URL is not in the HTML/JavaScript or Git history added by this change, payment confirmation and restore work, and the public direct-download asset is gone. Then flip the switch with this one setting change:
-
-   ```powershell
-   supabase secrets set --project-ref $env:SUPABASE_PROJECT_REF PAYWALL_ENABLED=true
-   ```
+8. Compare the backend-returned `DEPOSIT_ADDRESS` with Binance’s TRC20 deposit screen before opening checkout. The web page and QR use only the address returned by `billing-config`; the QR encodes only that plain address. Local preview uses a fake address and is not suitable for sending funds.
+9. Keep all development checks on test data. Do not send real funds or perform a real blockchain transaction as part of this checkout implementation.
+10. Before sales, remove the Windows installer from public GitHub Releases and update the product repository’s release workflow so it is not uploaded publicly again. This branch changes only the landing-page repository.
+11. Review payment verification, TXID uniqueness, private signed downloads, restore behavior, and legal copy. Keep `PAYWALL_ENABLED=false` until those checks and your own operational review are complete. Enable it later only by deliberately changing that one Supabase secret to `true`.
 
 ## Roll back
 
-1. Close new billing immediately by setting `PAYWALL_ENABLED=false` in Supabase:
+1. Set `PAYWALL_ENABLED=false` in Supabase to close new checkout orders.
+2. Pricing then shows “Payments opening soon.” Existing subscription verification and private downloads remain available while the Edge Functions stay deployed.
+3. Keep installers private. Restore public downloads only after updating both the release assets and product release workflow.
 
-   ```powershell
-   supabase secrets set --project-ref $env:SUPABASE_PROJECT_REF PAYWALL_ENABLED=false
-   ```
+## Payment acceptance
 
-2. Pricing disappears from navigation and direct visits show “Payments opening soon.” Paid active subscriptions continue to be verified server-side while the backend remains deployed.
-3. If Windows downloads must revert to public direct downloads, restore the approved installer asset to a public release and restore the product release workflow's upload step before relying on the disabled-paywall download path. Keep the private bucket copy until the rollback is complete.
-
-## Confirmation rule
-
-A payment is accepted only after the TRON Solidity API returns a transaction receipt from the solidified chain and `receipt.result` is `SUCCESS`. The corresponding TronGrid TRC20 `Transfer` event must use the configured USDT contract, name the configured recipient, have the exact order amount, and have a block timestamp at or after order creation but before expiry. The database's unique `payments.txid` key prevents reuse. TronGrid account history is used to discover transfers; the Solidity API is used for final confirmation.
-
-## Features used in both plans
-
-These plan inclusions come from existing site copy: Windows desktop companion app, interactive charts with bot drawings, Start / Pause / Stop controls, and mobile monitoring of bot activity and charts. No update or support entitlement has been added as a paid feature. The legal note is explicitly marked for review.
+The server accepts only successful, solidified TRON transactions that match an order’s exact unique USDT amount, configured recipient, official USDT TRC20 contract, and time window. Each transaction ID is unique in the database. Verification is rate-limited by IP and by order/IP; order expiry is 30 minutes. The client cannot mark an order paid or activate a subscription.

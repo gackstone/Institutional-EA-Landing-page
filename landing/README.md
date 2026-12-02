@@ -71,7 +71,24 @@ Because there is no build step, set the project root/publish directory to `landi
 
 ## Subscription Billing
 
-Billing is disabled by default. Review [BILLING-DEPLOYMENT.md](BILLING-DEPLOYMENT.md) before creating or configuring the separate Supabase project. Apply the SQL migration only after review. No database migration has been applied by this change.
+Billing uses the existing Institutional EA Supabase project (`itnxilvehaeokxvauujk`) and a separate `billing` schema. The Supabase CLI remote is recorded in `supabase/config.toml`; the wallet address is read from the `DEPOSIT_ADDRESS` Supabase secret. The paywall remains disabled by default. No migration has been applied and no Edge Function has been deployed.
+
+The TRON QR code is generated locally in the browser by **QRCode.js 1.0.0** (Kazuhiko Arase, MIT License), vendored at `js/vendor/qrcode.js`; its license is included alongside it. The QR payload is only the plain deposit address. No QR service or CDN is called.
+
+### Local checkout preview
+
+From this `landing/` directory, create the ignored local mock override and start the static server:
+
+```powershell
+Copy-Item js/billing-local-override.example.js js/billing-local-override.js
+npx serve .
+```
+
+Open `http://localhost:3000/pricing?plan=monthly&testMode=1`. The banner marks the local mock, which uses a fake address and never calls Supabase or submits a transaction. To check the closed production view, use `http://localhost:3000/pricing` without `testMode=1`; remove the override afterward with `Remove-Item js/billing-local-override.js`.
+
+The override is ignored by Git and the loader refuses to activate it outside localhost. The committed config cannot enable the test flow.
+
+Review [BILLING-DEPLOYMENT.md](BILLING-DEPLOYMENT.md) before preparing any hosted billing. It lists the required Supabase secrets and production steps; keep `PAYWALL_ENABLED=false` until the backend and payment address have been checked.
 
 Run the page and billing unit checks with:
 

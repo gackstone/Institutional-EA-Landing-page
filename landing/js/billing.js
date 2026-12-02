@@ -6,11 +6,48 @@
   const PENDING_KEY = "IEA_PENDING_ORDER";
   let config = null;
   let selectedPlan = "monthly";
+  let selectedPaymentMethod = "usdt-trc20";
   let pending = null;
   let countdownTimer = null;
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+
+  function localTestMode() {
+    return window.IEABillingTestMode === true && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  }
+
+  function mockRequest(name, body) {
+    const override = window.IEABillingLocalOverride;
+    if (name === "billing-config") return Promise.resolve({
+      enabled: true, paymentAddress: override.address, usdtTrc20Contract: override.usdtContract, testMode: true,
+    });
+    if (name === "create-order") {
+      if (body.paymentMethod !== "usdt-trc20") return Promise.resolve({ code: "INVALID_PAYMENT_METHOD" });
+      const price = body.plan === "annual" ? 300 : 50;
+      const now = Date.now();
+      return Promise.resolve({
+        orderId: crypto.randomUUID(), plan: body.plan, priceUsdt: price, exactAmount: `${price}.037`,
+        createdAt: new Date(now).toISOString(), expiresAt: new Date(now + 30 * 60_000).toISOString(),
+        receiptCode: "MOCK-RECEIPT-ONLY",
+      });
+    }
+    if (name === "check-payment") {
+      const scenario = $("#test-status-scenario")?.value || "pending";
+      const codes = {
+        pending: "PENDING", confirmed: "PAYMENT_CONFIRMED", expired: "ORDER_EXPIRED",
+        "wrong-amount": "WRONG_AMOUNT", "wrong-token": "WRONG_TOKEN", "txid-used": "TXID_USED",
+      };
+      const code = codes[scenario] || "PENDING";
+      return Promise.resolve(code === "PAYMENT_CONFIRMED"
+        ? { code, expiresAt: new Date(Date.now() + 30 * 86400_000).toISOString(), receiptCode: "MOCK-RECEIPT-ONLY" }
+        : { code });
+    }
+    if (name === "get-download") return Promise.resolve({ code: "DOWNLOAD_UNAVAILABLE" });
+    if (name === "restore") return Promise.resolve({ code: "RECEIPT_NOT_FOUND" });
+    if (name === "subscription-status") return Promise.resolve({ code: "RECEIPT_NOT_FOUND" });
+    return Promise.resolve({ code: "API_ERROR" });
+  }
 
   function setText(selector, value) {
     const element = $(selector);
@@ -35,6 +72,7 @@
   }
 
   async function request(name, body, method = "POST") {
+    if (localTestMode()) return mockRequest(name, body || {});
     const headers = { apikey: API.supabaseAnonKey };
     if (method === "POST") headers["content-type"] = "application/json";
     const response = await fetch(`${API.functionBase}/${name}`, {
@@ -48,6 +86,15 @@
   }
 
   async function loadConfig() {
+    await (window.IEABillingLocalModeReady || Promise.resolve(false));
+    if (localTestMode()) {
+      const data = await request("billing-config", null, "GET");
+      config = data;
+      return data;
+    }
+    if (["localhost", "127.0.0.1", "[::1]"].includes(location.hostname)) {
+      return { enabled: false, unavailable: true };
+    }
     if (!API || !API.functionBase || API.functionBase.includes("YOUR_PROJECT")) return { enabled: false, unavailable: true };
     try {
       const data = await request("billing-config", null, "GET");
@@ -69,15 +116,18 @@
       PAYMENTS_CLOSED: "Payments are not available yet.", RATE_LIMITED: "Too many attempts. Please wait a little and try again.",
       INVALID_PLAN: "Choose one of the listed plans and try again.", INVALID_EMAIL: "Check the email address or leave it blank.",
       ORDER_EXPIRED: "This order has expired. Create a new order to continue.", PENDING: "Payment is still pending. Once the TRON transfer is confirmed, check again.",
-      TX_NOT_FOUND: "That transaction was not found as a TRC20 payment to this address. Check the TXID, network, and recipient.",
-      WRONG_AMOUNT: "The received amount does not match this order. Check the amount and exchange withdrawal fee.",
-      WRONG_TOKEN: "This transaction is not USDT on the official TRON contract.", WRONG_RECIPIENT: "This transaction was not sent to the payment address for this order.",
+      TX_NOT_FOUND: "That TXID was not found as a USDT transfer to this address. Check the transaction and try again.",
+      WRONG_AMOUNT: "Wrong amount. The Tron transfer must match the exact amount for this order.",
+      WRONG_NETWORK: "Wrong network. Only USDT on Tron (TRC20) is accepted.",
+      WRONG_TOKEN: "Wrong network or token. Only USDT on Tron (TRC20) is accepted.", WRONG_RECIPIENT: "This transaction was not sent to the payment address for this order.",
       PAYMENT_TIME_INVALID: "This transfer is outside the order's valid payment time.", UNCONFIRMED: "The transaction is not yet solidified on TRON. Check again shortly.",
       TRANSACTION_FAILED: "The TRON transaction did not complete successfully.", TXID_USED: "This transaction ID has already been used for another order.",
       RECEIPT_NOT_FOUND: "We could not find a subscription for that receipt code.", RECEIPT_CODE_MISMATCH: "The saved receipt code does not match this order. Restore with your existing code or contact support.",
       SUBSCRIPTION_EXPIRED: "This subscription has expired. Restore access or renew to continue.", DOWNLOAD_UNAVAILABLE: "The download is temporarily unavailable. Please try again or contact support.",
       TRONGRID_ERROR: "The TRON payment service could not be reached. Try again shortly.", API_ERROR: "The service could not complete that request. Try again shortly.",
       INTERNAL_ERROR: "The service could not complete that request. Try again shortly.",
+      INVALID_TXID: "Enter the 64-character transaction ID (TXID) from your wallet.",
+      INVALID_PAYMENT_METHOD: "Choose USDT (TRC20) to continue.",
       BILLING_CONFIGURATION: "Payment configuration is unavailable. Please contact support before sending any funds.",
     };
     const element = typeof target === "string" ? $(target) : target;
@@ -105,14 +155,19 @@
     setText("#exact-amount", Number(order.exactAmount).toFixed(3));
     setText("#order-id", order.orderId);
     $("#payment-address").value = config.paymentAddress;
+    renderAddress(config.paymentAddress);
+    setText("#payment-plan", order.plan === "annual" ? "Annual · 300 USDT · 365 days" : "Monthly · 50 USDT · 30 days");
     $("#order-support").href = supportUrl(order.orderId);
-    $("#payment-status").textContent = "Use the exact amount and TRON (TRC20) network shown above.";
-    if (!window.QRCode) {
-      showError("#payment-status", "API_ERROR", order.orderId);
-    } else {
-      const box = $("#payment-qr");
-      box.replaceChildren();
-      new window.QRCode(box, { text: config.paymentAddress, width: 216, height: 216, correctLevel: window.QRCode.CorrectLevel.M });
+    $("#payment-status").textContent = "Waiting for payment. After sending, enter the transaction ID (TXID) and verify it.";
+    const canvas = $("#payment-qr");
+    if (window.IEAQRCode?.toCanvas) {
+      window.IEAQRCode.toCanvas(canvas, config.paymentAddress, { width: 240, margin: 2, errorCorrectionLevel: "M" })
+        .catch(() => showError("#payment-status", "API_ERROR", order.orderId));
+    } else showError("#payment-status", "API_ERROR", order.orderId);
+    if (localTestMode()) {
+      $("#test-status-tools").hidden = false;
+      $("#test-status-scenario").value = "pending";
+      $("#payment-txid").value = "a".repeat(64);
     }
     if (countdownTimer) clearInterval(countdownTimer);
     const update = () => {
@@ -129,6 +184,16 @@
     };
     update();
     countdownTimer = setInterval(update, 1000);
+  }
+
+  function renderAddress(address) {
+    const prefix = $("#address-prefix");
+    const middle = $("#address-middle");
+    const suffix = $("#address-suffix");
+    if (!prefix || !middle || !suffix) return;
+    prefix.textContent = address.slice(0, 6);
+    suffix.textContent = address.slice(-6);
+    middle.textContent = (address.slice(6, -6).match(/.{1,4}/g) || []).join(" ");
   }
 
   function showReceipt(result, code, isNew) {
@@ -167,6 +232,10 @@
 
   function openCheckout(plan) {
     selectedPlan = plan;
+    selectedPaymentMethod = "usdt-trc20";
+    const method = $('input[name="paymentMethod"][value="usdt-trc20"]');
+    if (method) method.checked = true;
+    $$(".payment-method-card").forEach((card) => card.classList.toggle("is-selected", Boolean($("input:checked", card))));
     show("#checkout-view");
     setText("#selected-plan", plan === "annual" ? "Annual · 300 USDT · 365 days" : "Monthly · 50 USDT · 30 days");
     $("#order-error").textContent = "";
@@ -174,12 +243,13 @@
 
   async function createOrder(event) {
     event.preventDefault();
+    if (selectedPaymentMethod !== "usdt-trc20") return showError("#order-error", "INVALID_PAYMENT_METHOD");
     const button = $("#create-order-form button[type=submit]");
     button.disabled = true;
     try {
       const receipt = localStorage.getItem(STORAGE_KEY) || "";
       const email = $("#order-email").value.trim();
-      const result = await request("create-order", { plan: selectedPlan, email, receiptCode: receipt });
+      const result = await request("create-order", { plan: selectedPlan, paymentMethod: selectedPaymentMethod, email, receiptCode: receipt });
       if (!result.orderId) return showError("#order-error", result.code || "API_ERROR");
       const record = {
         orderId: result.orderId, plan: result.plan, exactAmount: result.exactAmount,
@@ -200,11 +270,12 @@
     event.preventDefault();
     if (!pending) readPending();
     if (!pending) return showError("#payment-status", "ORDER_NOT_FOUND");
+    const txid = $("#payment-txid").value.trim();
+    if (!/^[a-fA-F0-9]{64}$/.test(txid)) return showError("#payment-status", "INVALID_TXID", pending.orderId);
     const button = $("#confirm-payment-form button[type=submit]");
     button.disabled = true;
-    $("#payment-status").textContent = "Checking the confirmed TRON transaction…";
+    $("#payment-status").textContent = "Verifying the transaction on Tron…";
     try {
-      const txid = $("#payment-txid").value.trim();
       const result = await request("check-payment", { orderId: pending.orderId, txid, receiptCode: pending.receiptCode || "" });
       if (result.code === "PAYMENT_CONFIRMED") {
         const code = result.receiptCode || pending.receiptCode || localStorage.getItem(STORAGE_KEY);
@@ -291,6 +362,7 @@
         show("#payments-closed");
         return;
       }
+      if (data.testMode && localTestMode()) $("#local-test-banner").hidden = false;
       show("#pricing-view");
       if (data.unavailable || !data.paymentAddress) {
         showError("#restore-result", "API_ERROR");
@@ -310,6 +382,15 @@
     if ($("#restore-form")) $("#restore-form").addEventListener("submit", restore);
     if ($("#create-order-form")) $("#create-order-form").addEventListener("submit", createOrder);
     if ($("#confirm-payment-form")) $("#confirm-payment-form").addEventListener("submit", checkPayment);
+    $$('input[name="paymentMethod"]').forEach((input) => input.addEventListener("change", () => {
+      if (input.disabled) return;
+      selectedPaymentMethod = input.value;
+      $$(".payment-method-card").forEach((card) => card.classList.toggle("is-selected", Boolean($("input:checked", card))));
+    }));
+    if ($("#test-status-scenario")) $("#test-status-scenario").addEventListener("change", () => {
+      const starts = { pending: "a", confirmed: "a", expired: "e", "wrong-amount": "b", "wrong-token": "c", "txid-used": "d" };
+      $("#payment-txid").value = (starts[$("#test-status-scenario").value] || "a").repeat(64);
+    });
     $$('[data-select-plan]').forEach((button) => button.addEventListener("click", () => openCheckout(button.dataset.selectPlan)));
     $$('[data-back-pricing]').forEach((button) => button.addEventListener("click", () => show("#pricing-view")));
     $$('[data-renew]').forEach((button) => button.addEventListener("click", () => {
@@ -322,7 +403,11 @@
     }));
     if ($("[data-copy-address]")) $("[data-copy-address]").addEventListener("click", async () => {
       try { await navigator.clipboard.writeText($("#payment-address").value); $("[data-copy-address]").textContent = "Copied"; }
-      catch (_) { $("#payment-address").select(); document.execCommand("copy"); }
+      catch (_) {
+        const field = document.createElement("textarea");
+        field.value = $("#payment-address").value;
+        document.body.append(field); field.select(); document.execCommand("copy"); field.remove();
+      }
     });
     if ($("[data-copy-receipt]")) $("[data-copy-receipt]").addEventListener("click", async () => {
       try { await navigator.clipboard.writeText($("#receipt-code").textContent); $("[data-copy-receipt]").textContent = "Copied"; }

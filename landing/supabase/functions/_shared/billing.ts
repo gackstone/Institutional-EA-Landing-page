@@ -1,3 +1,5 @@
+import { billingIsEnabled, selectTronGridTransfer } from "./billing-core.mjs";
+
 const ORIGIN = "https://arcadefx.live";
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 
@@ -23,7 +25,7 @@ export function preflight(request: Request): Response | null {
 }
 
 export function enabled(): boolean {
-  return Deno.env.get("PAYWALL_ENABLED") === "true";
+  return billingIsEnabled(Deno.env.get("PAYWALL_ENABLED"));
 }
 
 export function environment() {
@@ -121,29 +123,16 @@ export async function tronTransfer(txid: string | undefined, order: any) {
     if (!response.ok) throw new Error("TRONGRID_ERROR");
     const body = await response.json();
     if (!Array.isArray(body.data)) throw new Error("TRONGRID_ERROR");
-    candidates.push(...body.data.filter((item: any) => !txid || String(item.transaction_id || "").toLowerCase() === txid.toLowerCase()));
-    if (txid && candidates.length) break;
+    candidates.push(...body.data);
+    if (txid && candidates.some((item: any) => String(item.transaction_id || "").toLowerCase() === txid.toLowerCase())) break;
     url = body.meta?.fingerprint
       ? `${base}/v1/accounts/${encodeURIComponent(paymentAddress)}/transactions/trc20?only_confirmed=false&limit=200&order_by=block_timestamp,desc&fingerprint=${encodeURIComponent(body.meta.fingerprint)}`
       : "";
   }
-  if (!candidates.length) return { code: txid ? "TX_NOT_FOUND" : "PENDING" };
-  const transfer = txid ? candidates[0] : candidates.find((item: any) => {
-    const stamp = Number(item.block_timestamp);
-    const amount = Number(item.value);
-    const decimals = Number(item.token_info?.decimals ?? 6);
-    return item.type === "Transfer" && item.token_info?.address === usdtContract && item.to === paymentAddress
-      && Number.isFinite(stamp) && stamp >= Date.parse(order.created_at) && stamp < Date.parse(order.expires_at)
-      && amount === Math.round(Number(order.exact_amount) * (10 ** decimals));
-  });
-  if (!transfer) return { code: txid ? "TX_NOT_FOUND" : "PENDING" };
-  const id = String(transfer.transaction_id || "").toLowerCase();
-  if (!/^[a-f0-9]{64}$/.test(id)) return { code: "TX_NOT_FOUND" };
-  return { transfer, id };
+  return selectTronGridTransfer({ data: candidates, txid, order, paymentAddress, usdtContract });
 }
 
 export function safeErrorCode(error: unknown): string {
   const code = error instanceof Error ? error.message : "";
   return /^[A-Z_]{3,40}$/.test(code) ? code : "INTERNAL_ERROR";
 }
-

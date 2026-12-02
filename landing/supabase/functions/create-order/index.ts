@@ -8,6 +8,7 @@ Deno.serve(async (request: Request) => {
   try {
     if (!await limited(request, "create-order", 5, 900)) return reply(request, 429, { code: "RATE_LIMITED" });
     const body = await jsonBody(request);
+    if (body.paymentMethod !== "usdt-trc20") return reply(request, 400, { code: "INVALID_PAYMENT_METHOD" });
     const plan = String(body.plan || "");
     if (!Object.hasOwn(PLANS, plan)) return reply(request, 400, { code: "INVALID_PLAN" });
     const email = body.email === undefined || body.email === "" ? null : String(body.email).trim();

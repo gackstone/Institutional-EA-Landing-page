@@ -3,3 +3,4 @@
 !.env.example
 supabase/functions/.env
 supabase/.temp/
+js/billing-local-override.js

@@ -11,8 +11,30 @@ export function exactAmount(price, suffix) {
   return `${price}.${String(suffix).padStart(3, "0")}`;
 }
 
+export function billingIsEnabled(value) {
+  return value === "true";
+}
+
+export function selectTronGridTransfer({ data, txid, order, paymentAddress, usdtContract }) {
+  if (!Array.isArray(data)) return { code: "TRONGRID_ERROR" };
+  const expectedTxid = String(txid || "").toLowerCase();
+  const transfer = expectedTxid
+    ? data.find((item) => String(item?.transaction_id || "").toLowerCase() === expectedTxid)
+    : data.find((item) => {
+      const timestamp = Number(item?.block_timestamp);
+      const decimals = Number(item?.token_info?.decimals ?? 6);
+      const value = Number(item?.value);
+      return item?.type === "Transfer" && item?.token_info?.address === usdtContract && item?.to === paymentAddress
+        && Number.isFinite(timestamp) && timestamp >= Date.parse(order.created_at) && timestamp < Date.parse(order.expires_at)
+        && Number.isInteger(value) && value === Math.round(Number(order.exact_amount) * (10 ** decimals));
+    });
+  if (!transfer) return { code: expectedTxid ? "TX_NOT_FOUND" : "PENDING" };
+  const id = String(transfer.transaction_id || "").toLowerCase();
+  return /^[a-f0-9]{64}$/.test(id) ? { transfer, id } : { code: "TX_NOT_FOUND" };
+}
+
 export async function isValidTronAddress(address) {
-  if (typeof address !== "string" || address.length !== 34) return false;
+  if (typeof address !== "string" || address.length !== 34 || !address.startsWith("T")) return false;
   const alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
   let value = 0n;
   for (const character of address) {
@@ -33,6 +55,9 @@ export async function isValidTronAddress(address) {
 }
 
 export function classifyTransfer({ transfer, order, paymentAddress, usdtContract, now = Date.now(), usedTxids = new Set() }) {
+  if (!Number.isFinite(Date.parse(order.expires_at)) || now >= Date.parse(order.expires_at)) {
+    return { ok: false, code: "ORDER_EXPIRED" };
+  }
   if (usedTxids.has(String(transfer?.transaction_id || transfer?.transactionId || "").toLowerCase())) {
     return { ok: false, code: "TXID_USED" };
   }
