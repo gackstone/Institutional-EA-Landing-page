@@ -71,26 +71,11 @@ Because there is no build step, set the project root/publish directory to `landi
 
 ## Subscription Billing
 
-Billing uses the existing Institutional EA Supabase project (`itnxilvehaeokxvauujk`) and a separate `billing` schema. The Supabase CLI remote is recorded in `supabase/config.toml`; the wallet address is read from `DEPOSIT_ADDRESS`. Pricing renders regardless of provider configuration. Binance USDT readiness depends only on its own feature flag and blockchain/backend settings; PayHero is opt-in and card payments remain unavailable. The billing migrations are unapplied and Edge Functions are not deployed in the current Supabase project.
+Pricing is displayed in USD. Customers sign in through the main app at `https://arcadefx.live/account/subscription` to create an authenticated invoice and submit a TRON transaction hash. The app uses Supabase Edge Functions and manual administrator verification; this static page does not create orders, inspect the blockchain, or grant access. USDT on TRON (TRC20) is the wallet payment method. PayHero and card payments are marked Coming soon.
 
-The checkout displays the existing USDT TRC20 deposit QR image from the product repository. It is cropped from the supplied wallet reference without redrawing or stretching the QR. The page makes no QR service or CDN request.
+For the current deployment steps, see [the root deployment guide](https://github.com/gackstone/Institutional-EA/blob/main/docs/DIRECT_USDT_TRON_PAYMENT_DEPLOYMENT.md). Do not deploy the retired landing-page checkout functions or configure TronGrid/PayHero credentials.
 
-### Local checkout preview
-
-From this `landing/` directory, create the ignored local mock override and start the static server:
-
-```powershell
-Copy-Item js/billing-local-override.example.js js/billing-local-override.js
-npx serve .
-```
-
-Open `http://localhost:3000/pricing?plan=monthly`. The localhost-only M-Pesa mock intercepts billing requests and prints a warning in the browser console. It cannot contact PayHero or show USDT transfer details. Without the local mock, the pricing view still renders and the order button reports that the server checkout is not configured. Remove the override afterward with `Remove-Item js/billing-local-override.js`.
-
-The override is ignored by Git and the loader refuses to activate it outside localhost. The committed config cannot enable the test flow.
-
-Review [BILLING-DEPLOYMENT.md](BILLING-DEPLOYMENT.md) before preparing hosted billing. It lists Binance server settings, optional PayHero settings, required migrations, function deployments, and production checks.
-
-Run the page and billing unit checks with:
+Run the landing-page checks with:
 
 ```bash
 node --test tests/*.test.mjs

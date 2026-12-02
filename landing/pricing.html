@@ -9,7 +9,6 @@
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/billing.css?v=1.1.0">
-  <script src="js/billing-mock-guard.js"></script>
 </head>
 <body class="billing-page">
   <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -46,171 +45,24 @@
     </div>
   </header>
 
-  <main id="main-content" class="billing-main container">
-    <section id="pricing-view">
-      <header class="billing-heading">
-        <p class="billing-eyebrow">Choose your access</p>
-        <h1>Institutional EA for Windows</h1>
-        <p>Both plans include the Windows desktop companion app, an interactive chart with bot drawings, Start / Pause / Stop controls, and mobile monitoring of bot activity and charts.</p>
-      </header>
-
-      <div class="billing-plans" role="group" aria-label="Subscription plans">
-        <article class="billing-plan">
-          <p class="billing-eyebrow">Monthly</p>
-          <h2>50 <span>USD</span></h2>
-          <p>30 days of access</p>
-          <button class="btn btn-primary" type="button" data-select-plan="monthly">Choose monthly</button>
-        </article>
-        <article class="billing-plan billing-plan-featured">
-          <p class="billing-eyebrow">Annual</p>
-          <h2>300 <span>USD</span></h2>
-          <p>365 days of access</p>
-          <p class="billing-savings">Save 300 USD vs paying monthly (50%)</p>
-          <button class="btn btn-primary" type="button" data-select-plan="annual">Choose annual</button>
-        </article>
+    <main id="main-content" class="billing-main container">
+    <section class="billing-card">
+      <p class="billing-eyebrow">Choose your access</p>
+      <h1>Institutional EA for Windows</h1>
+      <div class="billing-plan billing-plan-featured">
+        <p class="billing-eyebrow">Monthly subscription</p>
+        <h2>$50 <span>USD</span></h2>
+        <p>30 days of access. Payment by direct USDT transfer is listed in the secure account portal.</p>
+        <p class="billing-security-note">Wallet transfers accept USDT on TRON (TRC20) only. Payment remains pending until an administrator verifies the transaction.</p>
+        <a class="btn btn-primary" href="https://arcadefx.live/account/subscription">Sign in to create a secure payment invoice</a>
       </div>
-
-      <section class="billing-card billing-restore" aria-labelledby="restore-title">
-        <h2 id="restore-title">Already subscribed? Restore access</h2>
-        <form id="restore-form" class="billing-inline-form">
-          <label for="restore-code">Receipt code</label>
-          <input id="restore-code" name="receiptCode" autocomplete="off" required maxlength="100">
-          <button class="btn btn-secondary" type="submit">Restore access</button>
-        </form>
-        <p id="restore-result" class="billing-status" role="status" aria-live="polite"></p>
-        <div id="restore-success" class="billing-success" hidden>
-          <p>Subscription status: <strong data-subscription-status></strong></p>
-          <p>Access expires: <time data-subscription-expiry></time></p>
-          <div class="billing-actions">
-            <button class="btn btn-primary" type="button" data-download>Download again</button>
-            <button class="btn btn-secondary" type="button" data-renew>Renew</button>
-          </div>
-        </div>
-      </section>
-      <p class="billing-terms">Digital product. Access is prepaid and does not renew automatically. Wrong-network or wrong-amount transfers are the sender's responsibility. <strong>Terms and refund note for legal review.</strong></p>
-    </section>
-
-    <section id="checkout-view" class="billing-card" hidden>
-      <button class="billing-text-button" type="button" data-back-pricing>← Back to plans</button>
-      <p class="billing-eyebrow">Secure checkout</p>
-      <h1>SELECT PAYMENT METHOD</h1>
-      <fieldset class="billing-methods" aria-label="Choose how to pay">
-        <legend class="sr-only">Choose how to pay</legend>
-        <label class="payment-method-card is-disabled" aria-disabled="true">
-          <input type="radio" name="paymentMethod" value="mobile-money" disabled>
-          <span class="payment-method-icon payment-method-icon-mobile" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="2.75" width="14" height="18.5" rx="2.5"></rect><path d="M9 6h6M10 18h4"></path></svg></span>
-          <span class="payment-method-copy"><strong>Mobile Money (M-Pesa / Airtel)</strong><small>Instant prompt on your mobile device.</small></span>
-          <span class="coming-soon-ribbon" aria-label="Coming soon">COMING SOON</span>
-        </label>
-        <label class="payment-method-card is-disabled" aria-disabled="true">
-          <input type="radio" name="paymentMethod" value="card" disabled>
-          <span class="payment-method-icon payment-method-icon-card" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.75" y="4.75" width="18.5" height="14.5" rx="2"></rect><path d="M3.5 9h17M7 15h4"></path></svg></span>
-          <span class="payment-method-copy"><strong>Credit or Debit Card</strong><small>Visa, Mastercard, Verve via 3D Secure.</small></span>
-          <span class="coming-soon-ribbon" aria-label="Coming soon">COMING SOON</span>
-        </label>
-        <label class="payment-method-card is-selected payment-method-binance">
-          <input type="radio" name="paymentMethod" value="usdt-trc20" checked>
-          <span class="payment-method-icon payment-method-icon-binance" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 2 3.1 3.1L12 8.2 8.9 5.1 12 2Zm-5.1 5.1L10 10.2l-3.1 3.1-3.1-3.1 3.1-3.1Zm10.2 0 3.1 3.1-3.1 3.1-3.1-3.1 3.1-3.1ZM12 12l3.1 3.1-3.1 3.1-3.1-3.1L12 12Zm-5.1 5.1L10 20.2 7 23l-3.1-3.1 3-2.8Zm10.2 0 3.1 3.1-3 2.8-3.1-3.1 3-2.8Z" transform="translate(1 -1) scale(.92)"></path></svg></span>
-          <span class="payment-method-copy"><strong>Binance USDT (TRC20)</strong><small>Direct blockchain transfer with backend TXID verification.</small></span>
-          <span id="binance-provider-status" class="available-badge">AVAILABLE</span>
-        </label>
-      </fieldset>
-      <form id="create-order-form">
-        <div id="mobile-fields" hidden>
-          <label for="mobile-phone">M-Pesa phone number</label>
-          <input id="mobile-phone" name="phoneNumber" type="tel" inputmode="tel" autocomplete="tel" placeholder="07XXXXXXXX or +2547XXXXXXXX" maxlength="20">
-          <label for="mobile-name">Name (optional)</label>
-          <input id="mobile-name" name="customerName" autocomplete="name" maxlength="120">
-        </div>
-        <button class="btn btn-primary billing-submit" type="submit">Proceed to Secure Payment →</button>
-      </form>
-      <p id="order-error" class="billing-status billing-error" role="alert"></p>
-      <p class="billing-security-note">Payment instructions are served over HTTPS. No card numbers are collected or stored.</p>
-    </section>
-
-    <section id="mobile-payment-view" class="billing-card" hidden aria-live="polite">
-      <p class="billing-eyebrow">M-Pesa</p>
-      <h1>Check your phone and enter your PIN</h1>
-      <p>Approve the payment prompt sent to <strong id="mobile-payment-phone"></strong>.</p>
-      <p>Amount: <strong id="mobile-payment-amount"></strong></p>
-      <p>Order expires in: <strong id="mobile-order-countdown"></strong></p>
-      <p id="mobile-payment-status" class="billing-status" role="status" aria-live="polite">Waiting for M-Pesa confirmation…</p>
-      <button class="btn btn-secondary" type="button" data-cancel-mobile>Cancel checkout</button>
-    </section>
-
-    <section id="payment-view" class="billing-card" hidden>
-      <button class="billing-text-button" type="button" data-back-pricing>← Back to plans</button>
-      <p class="billing-eyebrow">USDT (TRC20)</p>
-      <h1>Complete your payment</h1>
-      <div class="billing-order-facts">
-        <p>Plan: <strong id="payment-plan"></strong></p>
-        <p>Send exactly <strong><span id="exact-amount"></span> USDT</strong></p>
-        <p>Network: <strong>Tron (TRC20)</strong></p>
-        <p>Order reference: <code id="order-id"></code></p>
-        <p>Order expires in: <strong id="order-countdown" aria-live="off"></strong></p>
+      <div class="billing-methods" aria-label="Other payment methods">
+        <div class="payment-method-card is-disabled"><span class="payment-method-copy"><strong>PayHero</strong><small>Coming soon</small></span><span class="coming-soon-badge">Coming soon</span></div>
+        <div class="payment-method-card is-disabled"><span class="payment-method-copy"><strong>Credit or Debit Card</strong><small>Coming soon</small></span><span class="coming-soon-badge">Coming soon</span></div>
       </div>
-      <div class="payment-destination">
-        <img id="payment-qr" class="billing-qr" src="assets/binance-usdt-trc20-qr.png" alt="Official USDT TRC20 deposit QR code from the verified wallet reference" width="365" height="365" decoding="async">
-        <label id="payment-address-label">Deposit address</label>
-        <div class="billing-copy-row">
-          <code id="payment-address-display" class="grouped-address" aria-labelledby="payment-address-label"><strong id="address-prefix"></strong><span id="address-middle"></span><strong id="address-suffix"></strong></code>
-          <button class="btn btn-secondary" type="button" data-copy-address>Copy address</button>
-        </div>
-        <input id="payment-address" type="hidden" aria-hidden="true">
-        <p class="address-check-hint">Check the first and last 6 characters match your wallet before sending.</p>
-      </div>
-      <ul id="payment-warnings" class="billing-warnings">
-        <li><strong>Only send USDT through the TRON (TRC20) network. Transfers through other networks may result in permanent loss of funds.</strong></li>
-        <li>Do not send other tokens or NFTs.</li>
-        <li>Send the exact amount shown, including the unique decimal amount.</li>
-      </ul>
-      <form id="confirm-payment-form">
-        <label for="payment-txid">Transaction ID (TXID)</label>
-        <input id="payment-txid" name="txid" autocomplete="off" spellcheck="false" maxlength="64" minlength="64" pattern="[A-Fa-f0-9]{64}" required>
-        <button class="btn btn-primary" type="submit">Verify payment</button>
-      </form>
-      <p id="payment-status" class="billing-status" role="status" aria-live="polite"></p>
-      <a id="order-support" class="billing-support" href="/#footer">Contact support</a>
-      <p class="billing-security-note">Payments are sent directly on the Tron network. We never ask for your wallet's private keys or seed phrase.</p>
-    </section>
-
-    <section id="receipt-view" class="billing-card" hidden>
-      <div class="billing-confirmed" role="status"><span aria-hidden="true">✓</span> Payment confirmed</div>
-      <h1>Your Windows access is ready</h1>
-      <div id="receipt-code-panel" class="receipt-code-panel" hidden>
-        <p>Save this receipt code. It is shown once and is needed to restore access.</p>
-        <code id="receipt-code"></code>
-        <button class="btn btn-secondary" type="button" data-copy-receipt>Copy receipt code</button>
-      </div>
-      <p>Access expires: <time id="receipt-expiry"></time></p>
-      <button class="btn btn-primary" type="button" data-download>Download InstitutionalEA-Setup.exe</button>
-      <p class="billing-download-note">Windows warning? <strong>More info</strong>, <strong>Run anyway</strong>. <a href="index.html#windows-install-help">See steps</a>.</p>
-      <button class="btn btn-secondary" type="button" data-renew>Renew</button>
-      <p id="download-status" class="billing-status" role="status" aria-live="polite"></p>
+      <p class="billing-terms">Digital product. Access is prepaid and does not renew automatically.</p>
     </section>
   </main>
-  <script>
-    window.IEABillingLocalMockReady = (async () => {
-      if (!window.IEABillingMockGuard?.isAllowedHost(location.hostname)) return false;
-      try {
-        const response = await fetch("js/billing-local-override.js", { method: "HEAD", cache: "no-store" });
-        if (!response.ok) return false;
-        await new Promise((resolve, reject) => {
-          const script = document.createElement("script");
-          script.src = "js/billing-local-override.js";
-          script.onload = resolve;
-          script.onerror = reject;
-          document.head.append(script);
-        });
-        const active = window.IEABillingMockGuard.isActive(location.hostname, window.IEABillingLocalOverride);
-        if (active) console.warn("[Institutional EA] Local M-Pesa payment mock is active; no payment provider is contacted.");
-        window.IEABillingLocalMockEnabled = active;
-        return active;
-      } catch (_) { return false; }
-    })();
-  </script>
-  <script src="js/billing-config.js?v=1.1.0"></script>
   <script src="js/navigation.js" defer></script>
-  <script src="js/billing.js?v=1.1.0" defer></script>
 </body>
 </html>
