@@ -16,10 +16,14 @@ test("pricing directs customers to the authenticated invoice portal", () => {
   assert.doesNotMatch(html, /instant TXID verify|id="create-order-form"|js\/billing\.js|js\/billing-config\.js/);
 });
 
-test("PayHero and card payments remain marked Coming soon", () => {
+test("mobile money and card remain Coming soon while Binance USDT TRC20 is available", () => {
   const html = read("pricing.html");
-  assert.match(html, /PayHero<\/strong><small>Coming soon/);
-  assert.match(html, /Credit or Debit Card<\/strong><small>Coming soon/);
+  assert.match(html, /Mobile Money \(M-Pesa \/ Airtel\)/);
+  assert.match(html, /PayHero integration coming soon/);
+  assert.match(html, /Credit or Debit Card<\/strong><small>Visa, Mastercard, Verve via 3D Secure\.<\/small>[\s\S]*?COMING SOON/);
+  assert.match(html, /Binance USDT \(TRC20\)/);
+  assert.match(html, /value="usdt-trc20" checked/);
+  assert.match(html, /AVAILABLE/);
 });
 
 test("retired billing endpoints reject legacy order and gateway requests", () => {
