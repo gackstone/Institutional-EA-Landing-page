@@ -28,7 +28,7 @@
 .billing-page .btn { min-height: 44px; border: 0; border-radius: 9px; padding: 10px 16px; font: 700 .92rem var(--font-body); cursor: pointer; }
 .billing-page .btn:disabled { opacity: .55; cursor: not-allowed; }
 .billing-page .btn-secondary { border: 1px solid var(--color-border-strong); background: #fff; color: var(--color-text); }
-.billing-success { margin-top: 18px; padding: 16px; border-radius: 10px; background: var(--color-primary-soft); }
+.billing-success { margin-top: 18px; padding: 16px; border-radius: 10px; background: #e7f7ee; }
 .billing-success p + p { margin-top: 8px; }
 .billing-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
 .billing-terms { max-width: 720px; margin: 18px auto 0; color: var(--color-text-muted); font-size: .82rem; line-height: 1.6; }
@@ -63,7 +63,7 @@
 .billing-page form#confirm-payment-form, .billing-page form#create-order-form { display: grid; gap: 10px; }
 .billing-page .billing-submit { width: 100%; min-height: 52px; margin-top: 8px; background: #2563eb; color: #fff; font-size: 1rem; transition: background .15s ease, transform .1s ease; }
 .billing-page .billing-submit:hover:not(:disabled) { background: #1d4ed8; }
-.billing-page .billing-submit:active:not(:disabled) { transform: translateY(1px); background: #1e40af; }
+.billing-page .billing-submit:active:not(:disabled) { transform: translateY(1px); background: #1d4ed8; }
 .billing-order-facts { display: grid; gap: 6px; margin: 18px 0; padding: 15px; border-radius: 10px; background: var(--color-surface-muted); overflow-wrap: anywhere; }
 .payment-destination { display: grid; justify-items: center; gap: 10px; margin: 18px 0; }
 .billing-qr { display: block; width: min(100%, 365px); height: auto; aspect-ratio: 1; padding: 8px; border: 1px solid var(--color-border); border-radius: 10px; background: #fff; }
@@ -76,9 +76,9 @@
 .billing-error { color: #9b2424; }
 .billing-support { display: inline-block; margin-top: 8px; color: var(--color-primary-hover); font-weight: 700; }
 .billing-coming { display: inline-block; margin-left: 8px; color: #75808a; font-size: .8rem; }
-.billing-confirmed { display: flex; align-items: center; gap: 10px; color: var(--color-primary-hover); font-weight: 800; }
-.billing-confirmed span { display: inline-grid; width: 28px; height: 28px; place-items: center; border-radius: 50%; background: var(--color-primary-soft); }
-.receipt-code-panel { display: grid; justify-items: start; gap: 10px; margin: 18px 0; padding: 16px; border: 1px solid var(--color-primary); border-radius: 10px; background: var(--color-primary-soft); }
+.billing-confirmed { display: flex; align-items: center; gap: 10px; color: #146c3c; font-weight: 800; }
+.billing-confirmed span { display: inline-grid; width: 28px; height: 28px; place-items: center; border-radius: 50%; background: #e7f7ee; }
+.receipt-code-panel { display: grid; justify-items: start; gap: 10px; margin: 18px 0; padding: 16px; border: 1px solid #1fa35a; border-radius: 10px; background: #e7f7ee; }
 .receipt-code-panel code { overflow-wrap: anywhere; font-size: .9rem; }
 .billing-download-note { margin: 16px 0; color: var(--color-text-muted); font-size: .86rem; }
 .billing-download-note a { color: var(--color-primary-hover); text-decoration: underline; }

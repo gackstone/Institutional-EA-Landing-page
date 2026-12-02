@@ -68,6 +68,22 @@ test("pricing renders without provider config and keeps the unavailable placehol
   assert.match(html, /for legal review/);
 });
 
+test("brand accents use the blue palette while functional green statuses stay green", () => {
+  const styles = read("css/style.css");
+  const billingStyles = read("css/billing.css");
+  assert.match(styles, /--color-primary: #2563eb/);
+  assert.match(styles, /--color-primary-hover: #1d4ed8/);
+  assert.match(styles, /--color-primary-bright: #3b82f6/);
+  assert.match(styles, /--color-primary-light: #93c5fd/);
+  assert.match(styles, /--color-primary-soft: #eff6ff/);
+  assert.match(styles, /\.release-status-dot[\s\S]*?background-color: #1fa35a/);
+  assert.match(styles, /\.pill-green[\s\S]*?background-color: #1fa35a/);
+  assert.match(billingStyles, /\.available-badge[\s\S]*?background: #e6f6ed; color: #137943/);
+  assert.match(billingStyles, /\.billing-confirmed[\s\S]*?color: #146c3c/);
+  assert.match(styles, /--color-bg: #ffffff/);
+  assert.match(styles, /--color-surface-muted: #f7faf8/);
+});
+
 test("Binance is the only live method and defaults selected", () => {
   const html = read("pricing.html");
   assert.match(html, /value="mobile-money"/);
