@@ -1,4 +1,7 @@
-project_id = "institutional-ea-billing"
+project_id = "institutional-ea"
+
+[remotes.production]
+project_id = "itnxilvehaeokxvauujk"
 
 [functions.billing-config]
 verify_jwt = false

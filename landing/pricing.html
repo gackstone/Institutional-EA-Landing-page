@@ -21,6 +21,7 @@
       <a class="billing-back" href="index.html#home">Back to home</a>
     </div>
   </header>
+  <div id="local-test-banner" class="local-test-banner" role="alert" hidden>TEST MODE — no real payment or blockchain transaction will happen. Never send funds from this demo.</div>
 
   <main id="main-content" class="billing-main container">
     <section id="payments-closed" class="billing-card billing-closed" aria-live="polite" hidden>
@@ -75,54 +76,85 @@
 
     <section id="checkout-view" class="billing-card" hidden>
       <button class="billing-text-button" type="button" data-back-pricing>← Back to plans</button>
-      <h1>Pay with Binance</h1>
-      <fieldset class="billing-methods">
-        <legend>Payment method</legend>
-        <label class="billing-method is-selected"><input type="radio" name="paymentMethod" value="binance" checked><span>Binance · USDT on TRON (TRC20)</span></label>
-        <label class="billing-method is-disabled"><input type="radio" name="paymentMethod" value="mobile-money" disabled><span>Mobile Money</span><span class="store-badge-soon">Coming soon</span></label>
-        <label class="billing-method is-disabled"><input type="radio" name="paymentMethod" value="card" disabled><span>Card</span><span class="store-badge-soon">Coming soon</span></label>
+      <p class="billing-eyebrow">Secure checkout</p>
+      <h1>SELECT PAYMENT METHOD</h1>
+      <fieldset class="billing-methods" aria-label="Choose how to pay">
+        <legend class="sr-only">Choose how to pay</legend>
+        <label class="payment-method-card is-disabled" aria-disabled="true">
+          <input type="radio" name="paymentMethod" value="mobile-money" disabled>
+          <span class="payment-method-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="2.75" width="14" height="18.5" rx="2.5"></rect><path d="M9 6h6M10 18h4"></path></svg></span>
+          <span class="payment-method-copy"><strong>Mobile Money (M-Pesa / Airtel)</strong><small>Instant prompt on your mobile device</small></span>
+          <span class="coming-soon-badge">Coming soon</span>
+        </label>
+        <label class="payment-method-card is-disabled" aria-disabled="true">
+          <input type="radio" name="paymentMethod" value="card" disabled>
+          <span class="payment-method-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.75" y="4.75" width="18.5" height="14.5" rx="2"></rect><path d="M3.5 9h17M7 15h4"></path></svg></span>
+          <span class="payment-method-copy"><strong>Credit or Debit Card</strong><small>Visa, Mastercard, Verve via 3D Secure</small></span>
+          <span class="coming-soon-badge">Coming soon</span>
+        </label>
+        <label class="payment-method-card is-selected">
+          <input type="radio" name="paymentMethod" value="usdt-trc20" checked>
+          <span class="payment-method-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.75 21 7v10l-9 4.25L3 17V7l9-4.25Z"></path><path d="M8 8h8M12 8v8m-3-4h6"></path></svg></span>
+          <span class="payment-method-copy"><strong>USDT (TRC20)</strong><small>Direct blockchain transfer with instant TXID verify</small></span>
+          <span class="payment-method-radio" aria-hidden="true"></span>
+        </label>
       </fieldset>
       <div class="billing-selected-plan" id="selected-plan"></div>
       <form id="create-order-form">
         <label for="order-email">Email (optional, for support only)</label>
         <input id="order-email" name="email" type="email" autocomplete="email" maxlength="254">
-        <button class="btn btn-primary" type="submit">Create payment order</button>
+        <button class="btn btn-primary" type="submit">Proceed to Secure Payment</button>
       </form>
       <p id="order-error" class="billing-status billing-error" role="alert"></p>
+      <p class="billing-security-note">Payments are sent directly on the Tron network. We never ask for your wallet's private keys or seed phrase.</p>
     </section>
 
     <section id="payment-view" class="billing-card" hidden>
       <button class="billing-text-button" type="button" data-back-pricing>← Back to plans</button>
-      <div class="payment-method-heading">
-        <img src="assets/binance-logo.png" alt="Binance" width="300" height="75">
-        <h1>Complete your payment</h1>
-      </div>
+      <p class="billing-eyebrow">USDT (TRC20)</p>
+      <h1>Complete your payment</h1>
       <div class="billing-order-facts">
+        <p>Plan: <strong id="payment-plan"></strong></p>
         <p>Send exactly <strong><span id="exact-amount"></span> USDT</strong></p>
-        <p>Network: <strong>TRON (TRC20)</strong></p>
-        <p>Order ID: <code id="order-id"></code></p>
+        <p>Network: <strong>Tron (TRC20)</strong></p>
+        <p>Order reference: <code id="order-id"></code></p>
         <p>Order expires in: <strong id="order-countdown" aria-live="off"></strong></p>
       </div>
       <div class="payment-destination">
-        <div id="payment-qr" class="billing-qr" role="img" aria-label="QR code for the USDT TRC20 payment address"></div>
-        <label for="payment-address">Deposit address</label>
+        <canvas id="payment-qr" class="billing-qr" role="img" aria-label="QR code containing only the Tron payment address" width="240" height="240"></canvas>
+        <label id="payment-address-label">Deposit address</label>
         <div class="billing-copy-row">
-          <input id="payment-address" readonly aria-describedby="payment-warnings">
+          <code id="payment-address-display" class="grouped-address" aria-labelledby="payment-address-label"><strong id="address-prefix"></strong><span id="address-middle"></span><strong id="address-suffix"></strong></code>
           <button class="btn btn-secondary" type="button" data-copy-address>Copy address</button>
         </div>
+        <input id="payment-address" type="hidden" aria-hidden="true">
+        <p class="address-check-hint">Check the first and last 6 characters match your wallet before sending.</p>
       </div>
       <ul id="payment-warnings" class="billing-warnings">
-        <li>Send USDT using TRC20 only.</li>
-        <li>Send the exact amount shown. Add your exchange's withdrawal fee so the received amount equals the exact amount.</li>
-        <li>A wrong network or amount may be lost or delayed.</li>
+        <li>Send only USDT on the Tron (TRC20) network.</li>
+        <li>Other networks or tokens are lost permanently. Do not send NFTs.</li>
+        <li>Send the exact amount shown, including the unique decimal amount.</li>
       </ul>
       <form id="confirm-payment-form">
-        <label for="payment-txid">Transaction ID (optional)</label>
-        <input id="payment-txid" name="txid" autocomplete="off" spellcheck="false" maxlength="64" pattern="[A-Fa-f0-9]{64}">
-        <button class="btn btn-primary" type="submit">I have paid, check payment</button>
+        <label for="payment-txid">Transaction ID (TXID)</label>
+        <input id="payment-txid" name="txid" autocomplete="off" spellcheck="false" maxlength="64" minlength="64" pattern="[A-Fa-f0-9]{64}" required>
+        <button class="btn btn-primary" type="submit">Verify payment</button>
       </form>
+      <details id="test-status-tools" class="test-status-tools" hidden>
+        <summary>Test status scenarios</summary>
+        <label for="test-status-scenario">Select a mocked response</label>
+        <select id="test-status-scenario">
+          <option value="pending">Waiting for payment</option>
+          <option value="confirmed">Confirmed</option>
+          <option value="expired">Expired</option>
+          <option value="wrong-amount">Wrong amount</option>
+          <option value="wrong-token">Wrong network or token</option>
+          <option value="txid-used">TXID already used</option>
+        </select>
+      </details>
       <p id="payment-status" class="billing-status" role="status" aria-live="polite"></p>
       <a id="order-support" class="billing-support" target="_blank" rel="noopener noreferrer">WhatsApp support about this order</a>
+      <p class="billing-security-note">Payments are sent directly on the Tron network. We never ask for your wallet's private keys or seed phrase.</p>
     </section>
 
     <section id="receipt-view" class="billing-card" hidden>
@@ -140,8 +172,27 @@
       <p id="download-status" class="billing-status" role="status" aria-live="polite"></p>
     </section>
   </main>
+  <script>
+    window.IEABillingLocalModeReady = (async () => {
+      const localHost = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+      if (!localHost || new URLSearchParams(location.search).get("testMode") !== "1") return false;
+      try {
+        const response = await fetch("js/billing-local-override.js", { method: "HEAD", cache: "no-store" });
+        if (!response.ok) return false;
+        await new Promise((resolve, reject) => {
+          const script = document.createElement("script");
+          script.src = "js/billing-local-override.js";
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.append(script);
+        });
+        window.IEABillingTestMode = window.IEABillingLocalOverride?.enabled === true;
+        return window.IEABillingTestMode;
+      } catch (_) { return false; }
+    })();
+  </script>
   <script src="js/billing-config.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" integrity="sha512-CNgIRecGo7nphbeZ04Sc13ka07paqdeTu0WR1IM4kNcpmBAUSHSQX0FslNhTDadL4O5SAGapGt4FodqL8My0mA==" crossorigin="anonymous" referrerpolicy="no-referrer" defer></script>
+  <script src="js/vendor/qrcode.js" defer></script>
   <script src="js/billing.js" defer></script>
 </body>
 </html>

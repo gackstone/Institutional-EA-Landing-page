@@ -25,8 +25,9 @@ Deno.serve(async (request: Request) => {
     if (requestedTxid && !/^[a-f0-9]{64}$/.test(requestedTxid)) return reply(request, 400, { code: "INVALID_TXID" });
     const order = await findOrder(body.orderId);
     if (!order) return reply(request, 404, { code: "ORDER_NOT_FOUND" });
+    if (!await limited(request, `check-payment-order:${order.id}`, 8, 900)) return reply(request, 429, { code: "RATE_LIMITED" });
     if (order.status === "paid") return reply(request, 200, { code: "ALREADY_PAID" });
-    if (order.status !== "pending") {
+    if (order.status !== "pending" || Date.now() >= Date.parse(order.expires_at)) {
       await db(`orders?id=eq.${encodeURIComponent(order.id)}&status=eq.pending`, { method: "PATCH", body: JSON.stringify({ status: "expired" }) });
       return reply(request, 410, { code: "ORDER_EXPIRED" });
     }
