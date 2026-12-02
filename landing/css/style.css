@@ -648,6 +648,7 @@ button {
 
 .floating-pill {
   position: absolute;
+  z-index: 3;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -1706,8 +1707,117 @@ button {
   animation-delay: 1.6s;
 }
 
+/* Local-only simulated screens layered inside the existing device artwork. */
+.demo-screen {
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.demo-laptop-screen {
+  top: 18px;
+  left: 18px;
+  width: calc(100% - 26px);
+  height: auto;
+  aspect-ratio: 600 / 420;
+}
+
+.demo-phone-wrap {
+  position: relative;
+  z-index: 1;
+  width: min(220px, 56vw);
+  aspect-ratio: 1 / 2;
+  filter: drop-shadow(0 20px 36px rgba(15, 23, 42, 0.2));
+}
+
+.how-phone-img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: none;
+}
+
+.demo-phone-screen {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.demo-cursor {
+  fill: #fff;
+  transform: translate(122px, 119px);
+  transition: transform 520ms cubic-bezier(.2,.75,.25,1);
+}
+
+.demo-click-ring {
+  fill: none;
+  stroke: #93c5fd;
+  stroke-width: 2;
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.demo-screen[data-demo-state="start"] .demo-click-ring,
+.demo-screen[data-demo-state="pause"] .demo-click-ring,
+.demo-screen[data-demo-state="stop"] .demo-click-ring {
+  animation: demo-cursor-click 680ms ease-out both;
+}
+
+.demo-price-line,
+.demo-phone-price-line {
+  stroke-dasharray: 420;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 900ms ease;
+}
+
+.demo-screen[data-demo-state="stop"] .demo-price-line,
+.demo-screen[data-demo-state="stop"] .demo-phone-price-line {
+  stroke-dashoffset: 150;
+}
+
+.demo-screen[data-demo-state="paused"] .demo-price-dot,
+.demo-screen[data-demo-state="stop"] .demo-price-dot {
+  opacity: .55;
+}
+
+.demo-screen:not([data-demo-state="paused"]):not([data-demo-state="stop"]) .demo-price-dot {
+  animation: demo-price-pulse 1.8s ease-in-out infinite;
+}
+
+.demo-screen:not([data-demo-state="paused"]):not([data-demo-state="stop"]) .demo-bridge-dot {
+  animation: demo-status-pulse 2.2s ease-in-out infinite;
+}
+
+@keyframes demo-cursor-click {
+  0% { opacity: .75; transform: scale(.55); }
+  100% { opacity: 0; transform: scale(1.7); }
+}
+
+@keyframes demo-price-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .55; }
+}
+
+@keyframes demo-status-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .45; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .floating-pill {
     animation: none;
+  }
+
+  .demo-screen *,
+  .demo-screen *::before,
+  .demo-screen *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .demo-cursor {
+    display: none;
   }
 }
