@@ -27,7 +27,7 @@ Deno.serve(async (request: Request) => {
     paymentBackendAvailable: paymentBackendEnabled(),
     paymentAddress: binanceAvailable ? paymentAddress : null,
     usdtTrc20Contract: binanceAvailable ? usdtTrc20Contract : null,
-    pricesUsdt: { monthly: 50, annual: 300 },
+    pricesUsd: { monthly: 50, annual: 300 },
     mobileMoneyAvailable: false,
     payHeroConfigured: payHeroEnabled(),
     cardAvailable: false,

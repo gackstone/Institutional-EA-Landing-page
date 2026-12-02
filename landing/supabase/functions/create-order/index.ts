@@ -35,7 +35,7 @@ Deno.serve(async (request: Request) => {
     });
     if (!order) return reply(request, 503, { code: "AMOUNT_UNAVAILABLE" });
     return reply(request, 201, {
-      orderId: order.id, plan, priceUsdt: Number(order.price_usdt), exactAmount: Number(order.exact_amount).toFixed(3),
+      orderId: order.id, plan, priceUsd: Number(order.price_usdt), exactAmount: Number(order.exact_amount).toFixed(3),
       createdAt: order.created_at, expiresAt: order.expires_at, receiptCode: newReceipt,
     });
   } catch (error) {

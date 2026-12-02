@@ -53,9 +53,8 @@
     return Number.isNaN(date.getTime()) ? "Unavailable" : date.toLocaleString(undefined, { dateStyle: "long", timeStyle: "short" });
   }
 
-  function supportUrl(orderId) {
-    const message = `I need help with Institutional EA payment order ${orderId || "(order not created)"}.`;
-    return `https://wa.me/254712052104?text=${encodeURIComponent(message)}`;
+  function supportUrl() {
+    return "/#footer";
   }
 
   async function request(name, body, method = "POST") {
@@ -152,8 +151,8 @@
     setText("#order-id", order.orderId);
     $("#payment-address").value = config.paymentAddress;
     renderAddress(config.paymentAddress);
-    const priceUsdt = Number(order.priceUsdt || config?.pricesUsdt?.[order.plan]) || (order.plan === "annual" ? 300 : 50);
-    setText("#payment-plan", order.plan === "annual" ? `Annual · ${priceUsdt} USDT · 365 days` : `Monthly · ${priceUsdt} USDT · 30 days`);
+    const priceUsd = Number(order.priceUsd || config?.pricesUsd?.[order.plan]) || (order.plan === "annual" ? 300 : 50);
+    setText("#payment-plan", order.plan === "annual" ? `Annual · ${priceUsd} USD · 365 days` : `Monthly · ${priceUsd} USD · 30 days`);
     $("#order-support").href = supportUrl(order.orderId);
     $("#payment-status").textContent = "Waiting for payment. After sending, enter the transaction ID (TXID) and verify it.";
     if (countdownTimer) clearInterval(countdownTimer);
@@ -230,20 +229,7 @@
       const usdtCard = $('input[name="paymentMethod"][value="usdt-trc20"]')?.closest(".payment-method-card");
       if (usdtCard) usdtCard.hidden = true;
     }
-    updatePlanSummary();
     $("#order-error").textContent = "";
-  }
-
-  function updatePlanSummary() {
-    const annual = selectedPlan === "annual";
-    const planName = annual ? "Annual" : "Monthly";
-    const days = annual ? 365 : 30;
-    const defaultUsdt = annual ? 300 : 50;
-    const usdt = Number(config?.pricesUsdt?.[selectedPlan]) || defaultUsdt;
-    const kes = config?.pricesKes?.[selectedPlan];
-    const price = selectedPaymentMethod === "mobile-money" && Number.isFinite(Number(kes))
-      ? `KES ${Number(kes).toLocaleString()}` : `${usdt} USDT`;
-    setText("#selected-plan", `${planName} · ${price} · ${days} days`);
   }
 
   async function createOrder(event) {
@@ -259,11 +245,10 @@
     button.textContent = "Creating secure order…";
     try {
       const receipt = localStorage.getItem(STORAGE_KEY) || "";
-      const email = $("#order-email").value.trim();
       if (selectedPaymentMethod === "mobile-money") {
         const phoneNumber = $("#mobile-phone").value.trim();
         const customerName = $("#mobile-name").value.trim();
-        const result = await request("create-mobile-order", { plan: selectedPlan, phoneNumber, customerName, email, receiptCode: receipt });
+        const result = await request("create-mobile-order", { plan: selectedPlan, phoneNumber, customerName, receiptCode: receipt });
         if (!result.orderId) return showError("#order-error", result.code || "API_ERROR");
         const uncertain = result.code === "PAYMENT_STATUS_UNVERIFIED";
         const record = { orderId: result.orderId, plan: result.plan, amountKes: result.amountKes, phoneNumber,
@@ -279,10 +264,10 @@
         return;
       }
       if (selectedPaymentMethod !== "usdt-trc20") return showError("#order-error", "INVALID_PAYMENT_METHOD");
-      const result = await request("create-order", { plan: selectedPlan, paymentMethod: selectedPaymentMethod, email, receiptCode: receipt });
+      const result = await request("create-order", { plan: selectedPlan, paymentMethod: selectedPaymentMethod, receiptCode: receipt });
       if (!result.orderId) return showError("#order-error", result.code || "API_ERROR");
       const record = {
-        orderId: result.orderId, plan: result.plan, priceUsdt: result.priceUsdt, exactAmount: result.exactAmount,
+        orderId: result.orderId, plan: result.plan, priceUsd: result.priceUsd, exactAmount: result.exactAmount,
         createdAt: result.createdAt, expiresAt: result.expiresAt, receiptCode: result.receiptCode || receipt,
       };
       storePending(record);
@@ -469,7 +454,6 @@
       submit.textContent = selectedPaymentMethod === "card" ? "Card payments coming soon" : "Proceed to Secure Payment →";
       if (selectedPaymentMethod === "card") showError("#order-error", "CARD_CONFIGURATION");
       else $("#order-error").textContent = "";
-      updatePlanSummary();
     }));
     $$('[data-select-plan]').forEach((button) => button.addEventListener("click", () => openCheckout(button.dataset.selectPlan)));
     $$('[data-back-pricing]').forEach((button) => button.addEventListener("click", () => show("#pricing-view")));

@@ -34,13 +34,9 @@
           <li><a href="/#documentation" class="nav-link">Docs</a></li>
           <li><a href="/#faqs" class="nav-link">FAQs</a></li>
         </ul>
-        <div class="nav-cta-mobile">
-          <a class="btn btn-primary" href="https://wa.me/254712052104" target="_blank" rel="noopener noreferrer">WhatsApp Support</a>
-        </div>
       </nav>
 
       <div class="nav-actions">
-        <a class="btn btn-primary nav-cta-desktop" href="https://wa.me/254712052104" target="_blank" rel="noopener noreferrer">WhatsApp Support</a>
         <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="main-nav">
           <span class="menu-bar"></span>
           <span class="menu-bar"></span>
@@ -61,15 +57,15 @@
       <div class="billing-plans" role="group" aria-label="Subscription plans">
         <article class="billing-plan">
           <p class="billing-eyebrow">Monthly</p>
-          <h2>50 <span>USDT</span></h2>
+          <h2>50 <span>USD</span></h2>
           <p>30 days of access</p>
           <button class="btn btn-primary" type="button" data-select-plan="monthly">Choose monthly</button>
         </article>
         <article class="billing-plan billing-plan-featured">
           <p class="billing-eyebrow">Annual</p>
-          <h2>300 <span>USDT</span></h2>
+          <h2>300 <span>USD</span></h2>
           <p>365 days of access</p>
-          <p class="billing-savings">Save 300 USDT vs paying monthly (50%)</p>
+          <p class="billing-savings">Save 300 USD vs paying monthly (50%)</p>
           <button class="btn btn-primary" type="button" data-select-plan="annual">Choose annual</button>
         </article>
       </div>
@@ -119,12 +115,7 @@
           <span id="binance-provider-status" class="available-badge">AVAILABLE</span>
         </label>
       </fieldset>
-      <div class="billing-selected-plan" id="selected-plan"></div>
       <form id="create-order-form">
-        <label for="order-email">Email (optional, for support only)</label>
-        <input id="order-email" name="email" type="email" autocomplete="email" maxlength="254">
-        <label for="order-phone">Phone Number (Optional – can also enter on gateway)</label>
-        <input id="order-phone" name="phoneNumber" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. +254712345678" maxlength="20">
         <div id="mobile-fields" hidden>
           <label for="mobile-phone">M-Pesa phone number</label>
           <input id="mobile-phone" name="phoneNumber" type="tel" inputmode="tel" autocomplete="tel" placeholder="07XXXXXXXX or +2547XXXXXXXX" maxlength="20">
@@ -179,7 +170,7 @@
         <button class="btn btn-primary" type="submit">Verify payment</button>
       </form>
       <p id="payment-status" class="billing-status" role="status" aria-live="polite"></p>
-      <a id="order-support" class="billing-support" target="_blank" rel="noopener noreferrer">WhatsApp support about this order</a>
+      <a id="order-support" class="billing-support" href="/#footer">Contact support</a>
       <p class="billing-security-note">Payments are sent directly on the Tron network. We never ask for your wallet's private keys or seed phrase.</p>
     </section>
 

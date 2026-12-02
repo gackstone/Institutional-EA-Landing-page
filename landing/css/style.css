@@ -312,10 +312,6 @@ button {
   gap: 12px;
 }
 
-.nav-cta-desktop {
-  display: none;
-}
-
 .menu-toggle {
   display: inline-flex;
   flex-direction: column;
@@ -444,16 +440,6 @@ button {
   font-size: 0.8rem;
   color: var(--color-text-muted);
   font-weight: 600;
-}
-
-.nav-cta-mobile {
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--color-border);
-}
-
-.nav-cta-mobile .btn {
-  width: 100%;
 }
 
 /* ==========================================================================
@@ -1314,17 +1300,14 @@ button {
   }
 
   /* Desktop Navbar */
-  .menu-toggle,
-  .nav-cta-mobile {
+  .menu-toggle {
     display: none;
-  }
-
-  .nav-cta-desktop {
-    display: inline-flex;
   }
 
   .main-nav {
     position: static;
+    flex: 1;
+    min-width: 0;
     display: block;
     background: transparent;
     border: 0;
@@ -1335,7 +1318,8 @@ button {
   .nav-list {
     flex-direction: row;
     align-items: center;
-    gap: 8px;
+    justify-content: space-evenly;
+    gap: clamp(4px, 0.7vw, 12px);
   }
 
   .nav-link {
