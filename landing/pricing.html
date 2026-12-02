@@ -9,19 +9,46 @@
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/billing.css">
+  <script src="js/billing-mock-guard.js"></script>
 </head>
 <body class="billing-page">
   <a class="skip-link" href="#main-content">Skip to main content</a>
-  <header class="site-header">
+  <header class="site-header" id="top">
     <div class="container nav-container">
-      <a href="index.html#home" class="brand" aria-label="Institutional EA home">
-        <span class="brand-tile"><img src="assets/logo.png" alt="" width="462" height="512" class="brand-logo-img"></span>
-        <span class="brand-text"><span class="brand-name">Institutional EA</span><span class="brand-subtext">powered by arcade fx</span></span>
+      <a href="/#home" class="brand" aria-label="Institutional EA Home">
+        <span class="brand-tile">
+          <img src="assets/logo.png" alt="Institutional EA logo" width="462" height="512" class="brand-logo-img">
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Institutional EA</span>
+          <span class="brand-subtext">powered by arcade fx</span>
+        </span>
       </a>
-      <a class="billing-back" href="index.html#home">Back to home</a>
+
+      <nav class="main-nav" id="main-nav" aria-label="Primary navigation">
+        <ul class="nav-list">
+          <li><a href="/#home" class="nav-link">Home</a></li>
+          <li><a href="/#platforms" class="nav-link">Platforms</a></li>
+          <li><a href="/#how-it-works" class="nav-link">How it works</a></li>
+          <li><a href="/pricing" class="nav-link" aria-current="page">Pricing</a></li>
+          <li><a href="/#documentation" class="nav-link">Docs</a></li>
+          <li><a href="/#faqs" class="nav-link">FAQs</a></li>
+        </ul>
+        <div class="nav-cta-mobile">
+          <a class="btn btn-primary" href="https://wa.me/254712052104" target="_blank" rel="noopener noreferrer">WhatsApp Support</a>
+        </div>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn btn-primary nav-cta-desktop" href="https://wa.me/254712052104" target="_blank" rel="noopener noreferrer">WhatsApp Support</a>
+        <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="main-nav">
+          <span class="menu-bar"></span>
+          <span class="menu-bar"></span>
+          <span class="menu-bar"></span>
+        </button>
+      </div>
     </div>
   </header>
-  <div id="local-test-banner" class="local-test-banner" role="alert" hidden>TEST MODE — no real payment or blockchain transaction will happen. Never send funds from this demo.</div>
 
   <main id="main-content" class="billing-main container">
     <section id="payments-closed" class="billing-card billing-closed" aria-live="polite" hidden>
@@ -80,16 +107,16 @@
       <h1>SELECT PAYMENT METHOD</h1>
       <fieldset class="billing-methods" aria-label="Choose how to pay">
         <legend class="sr-only">Choose how to pay</legend>
-        <label class="payment-method-card is-disabled" aria-disabled="true">
-          <input type="radio" name="paymentMethod" value="mobile-money" disabled>
+        <label class="payment-method-card">
+          <input type="radio" name="paymentMethod" value="mobile-money">
           <span class="payment-method-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="5" y="2.75" width="14" height="18.5" rx="2.5"></rect><path d="M9 6h6M10 18h4"></path></svg></span>
-          <span class="payment-method-copy"><strong>Mobile Money (M-Pesa / Airtel)</strong><small>Instant prompt on your mobile device</small></span>
-          <span class="coming-soon-badge">Coming soon</span>
+          <span class="payment-method-copy"><strong>M-Pesa</strong><small>Secure STK prompt on your phone</small></span>
+          <span class="payment-method-radio" aria-hidden="true"></span>
         </label>
         <label class="payment-method-card is-disabled" aria-disabled="true">
           <input type="radio" name="paymentMethod" value="card" disabled>
           <span class="payment-method-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.75" y="4.75" width="18.5" height="14.5" rx="2"></rect><path d="M3.5 9h17M7 15h4"></path></svg></span>
-          <span class="payment-method-copy"><strong>Credit or Debit Card</strong><small>Visa, Mastercard, Verve via 3D Secure</small></span>
+          <span class="payment-method-copy"><strong>Credit or Debit Card</strong><small>Card checkout is not available yet</small></span>
           <span class="coming-soon-badge">Coming soon</span>
         </label>
         <label class="payment-method-card is-selected">
@@ -103,10 +130,26 @@
       <form id="create-order-form">
         <label for="order-email">Email (optional, for support only)</label>
         <input id="order-email" name="email" type="email" autocomplete="email" maxlength="254">
+        <div id="mobile-fields" hidden>
+          <label for="mobile-phone">M-Pesa phone number</label>
+          <input id="mobile-phone" name="phoneNumber" type="tel" inputmode="tel" autocomplete="tel" placeholder="07XXXXXXXX or +2547XXXXXXXX" maxlength="20">
+          <label for="mobile-name">Name (optional)</label>
+          <input id="mobile-name" name="customerName" autocomplete="name" maxlength="120">
+        </div>
         <button class="btn btn-primary" type="submit">Proceed to Secure Payment</button>
       </form>
       <p id="order-error" class="billing-status billing-error" role="alert"></p>
-      <p class="billing-security-note">Payments are sent directly on the Tron network. We never ask for your wallet's private keys or seed phrase.</p>
+      <p class="billing-security-note">Never share your M-Pesa PIN or wallet recovery phrase.</p>
+    </section>
+
+    <section id="mobile-payment-view" class="billing-card" hidden aria-live="polite">
+      <p class="billing-eyebrow">M-Pesa</p>
+      <h1>Check your phone and enter your PIN</h1>
+      <p>Approve the payment prompt sent to <strong id="mobile-payment-phone"></strong>.</p>
+      <p>Amount: <strong id="mobile-payment-amount"></strong></p>
+      <p>Order expires in: <strong id="mobile-order-countdown"></strong></p>
+      <p id="mobile-payment-status" class="billing-status" role="status" aria-live="polite">Waiting for M-Pesa confirmation…</p>
+      <button class="btn btn-secondary" type="button" data-cancel-mobile>Cancel checkout</button>
     </section>
 
     <section id="payment-view" class="billing-card" hidden>
@@ -140,18 +183,6 @@
         <input id="payment-txid" name="txid" autocomplete="off" spellcheck="false" maxlength="64" minlength="64" pattern="[A-Fa-f0-9]{64}" required>
         <button class="btn btn-primary" type="submit">Verify payment</button>
       </form>
-      <details id="test-status-tools" class="test-status-tools" hidden>
-        <summary>Test status scenarios</summary>
-        <label for="test-status-scenario">Select a mocked response</label>
-        <select id="test-status-scenario">
-          <option value="pending">Waiting for payment</option>
-          <option value="confirmed">Confirmed</option>
-          <option value="expired">Expired</option>
-          <option value="wrong-amount">Wrong amount</option>
-          <option value="wrong-token">Wrong network or token</option>
-          <option value="txid-used">TXID already used</option>
-        </select>
-      </details>
       <p id="payment-status" class="billing-status" role="status" aria-live="polite"></p>
       <a id="order-support" class="billing-support" target="_blank" rel="noopener noreferrer">WhatsApp support about this order</a>
       <p class="billing-security-note">Payments are sent directly on the Tron network. We never ask for your wallet's private keys or seed phrase.</p>
@@ -173,9 +204,8 @@
     </section>
   </main>
   <script>
-    window.IEABillingLocalModeReady = (async () => {
-      const localHost = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
-      if (!localHost || new URLSearchParams(location.search).get("testMode") !== "1") return false;
+    window.IEABillingLocalMockReady = (async () => {
+      if (!window.IEABillingMockGuard?.isAllowedHost(location.hostname)) return false;
       try {
         const response = await fetch("js/billing-local-override.js", { method: "HEAD", cache: "no-store" });
         if (!response.ok) return false;
@@ -186,13 +216,16 @@
           script.onerror = reject;
           document.head.append(script);
         });
-        window.IEABillingTestMode = window.IEABillingLocalOverride?.enabled === true;
-        return window.IEABillingTestMode;
+        const active = window.IEABillingMockGuard.isActive(location.hostname, window.IEABillingLocalOverride);
+        if (active) console.warn("[Institutional EA] Local M-Pesa payment mock is active; no payment provider is contacted.");
+        window.IEABillingLocalMockEnabled = active;
+        return active;
       } catch (_) { return false; }
     })();
   </script>
   <script src="js/billing-config.js"></script>
   <script src="js/vendor/qrcode.js" defer></script>
+  <script src="js/navigation.js" defer></script>
   <script src="js/billing.js" defer></script>
 </body>
 </html>

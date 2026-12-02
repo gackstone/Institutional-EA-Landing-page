@@ -395,6 +395,11 @@ button {
   background-color: var(--color-surface-muted);
 }
 
+.nav-link[aria-current="page"] {
+  color: var(--color-primary-hover);
+  background-color: var(--color-primary-soft);
+}
+
 .chevron-icon {
   transition: transform 0.2s ease;
 }

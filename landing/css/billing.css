@@ -52,8 +52,6 @@
 .payment-method-radio { width: 17px; height: 17px; border: 2px solid var(--color-border-strong); border-radius: 50%; }
 .is-selected .payment-method-radio { border: 5px solid var(--color-primary); }
 .billing-security-note { margin-top: 18px; color: var(--color-text-muted); font-size: .82rem; line-height: 1.6; }
-.local-test-banner { padding: 12px 18px; background: #fff3cd; color: #654d03; text-align: center; font-weight: 800; }
-.billing-page.is-local-test-mode::before { content: "TEST MODE — no real payment"; position: fixed; z-index: 1000; right: 12px; bottom: 12px; padding: 8px 12px; border: 1px solid #8a6d00; border-radius: 8px; background: #fff3cd; color: #654d03; font-size: .75rem; font-weight: 900; box-shadow: 0 2px 12px #0002; }
 .billing-selected-plan { margin: 12px 0 18px; font-weight: 700; }
 .billing-page form#confirm-payment-form, .billing-page form#create-order-form { display: grid; gap: 10px; }
 .billing-order-facts { display: grid; gap: 6px; margin: 18px 0; padding: 15px; border-radius: 10px; background: var(--color-surface-muted); overflow-wrap: anywhere; }
@@ -74,9 +72,6 @@
 .receipt-code-panel code { overflow-wrap: anywhere; font-size: .9rem; }
 .billing-download-note { margin: 16px 0; color: var(--color-text-muted); font-size: .86rem; }
 .billing-download-note a { color: var(--color-primary-hover); text-decoration: underline; }
-.test-status-tools { display: grid; gap: 8px; margin-top: 16px; padding: 12px; border: 1px dashed #987600; border-radius: 9px; background: #fff9e8; }
-.test-status-tools summary { cursor: pointer; font-weight: 800; }
-.test-status-tools select { min-height: 42px; border: 1px solid var(--color-border-strong); border-radius: 8px; padding: 8px 10px; font: inherit; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 @media (max-width: 600px) {

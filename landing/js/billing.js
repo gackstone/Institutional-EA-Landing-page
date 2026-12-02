@@ -13,35 +13,22 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-  function localTestMode() {
-    return window.IEABillingTestMode === true && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  function localMockActive() {
+    return window.IEABillingLocalMockEnabled === true
+      && window.IEABillingMockGuard?.isActive(location.hostname, window.IEABillingLocalOverride) === true;
   }
 
   function mockRequest(name, body) {
-    const override = window.IEABillingLocalOverride;
     if (name === "billing-config") return Promise.resolve({
-      enabled: true, paymentAddress: override.address, usdtTrc20Contract: override.usdtContract, testMode: true,
+      enabled: true, mockMobileOnly: true,
+      pricesKes: { monthly: 1200, annual: 7200 },
     });
-    if (name === "create-order") {
-      if (body.paymentMethod !== "usdt-trc20") return Promise.resolve({ code: "INVALID_PAYMENT_METHOD" });
-      const price = body.plan === "annual" ? 300 : 50;
-      const now = Date.now();
-      return Promise.resolve({
-        orderId: crypto.randomUUID(), plan: body.plan, priceUsdt: price, exactAmount: `${price}.037`,
-        createdAt: new Date(now).toISOString(), expiresAt: new Date(now + 30 * 60_000).toISOString(),
-        receiptCode: "MOCK-RECEIPT-ONLY",
-      });
-    }
-    if (name === "check-payment") {
-      const scenario = $("#test-status-scenario")?.value || "pending";
-      const codes = {
-        pending: "PENDING", confirmed: "PAYMENT_CONFIRMED", expired: "ORDER_EXPIRED",
-        "wrong-amount": "WRONG_AMOUNT", "wrong-token": "WRONG_TOKEN", "txid-used": "TXID_USED",
-      };
-      const code = codes[scenario] || "PENDING";
-      return Promise.resolve(code === "PAYMENT_CONFIRMED"
-        ? { code, expiresAt: new Date(Date.now() + 30 * 86400_000).toISOString(), receiptCode: "MOCK-RECEIPT-ONLY" }
-        : { code });
+    if (name === "create-mobile-order") return Promise.resolve({ orderId: crypto.randomUUID(), plan: body.plan,
+      amountKes: body.plan === "annual" ? 7200 : 1200, expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
+      receiptCode: "MOCK-RECEIPT-ONLY", phoneNumber: body.phoneNumber });
+    if (name === "create-order" || name === "check-payment") return Promise.resolve({ code: "INVALID_PAYMENT_METHOD" });
+    if (name === "payhero-status") {
+      return Promise.resolve({ code: "PENDING" });
     }
     if (name === "get-download") return Promise.resolve({ code: "DOWNLOAD_UNAVAILABLE" });
     if (name === "restore") return Promise.resolve({ code: "RECEIPT_NOT_FOUND" });
@@ -55,7 +42,7 @@
   }
 
   function show(view) {
-    ["#pricing-view", "#checkout-view", "#payment-view", "#receipt-view", "#payments-closed"].forEach((selector) => {
+    ["#pricing-view", "#checkout-view", "#payment-view", "#mobile-payment-view", "#receipt-view", "#payments-closed"].forEach((selector) => {
       const section = $(selector);
       if (section) section.hidden = selector !== view;
     });
@@ -72,7 +59,7 @@
   }
 
   async function request(name, body, method = "POST") {
-    if (localTestMode()) return mockRequest(name, body || {});
+    if (localMockActive()) return mockRequest(name, body || {});
     const headers = { apikey: API.supabaseAnonKey };
     if (method === "POST") headers["content-type"] = "application/json";
     const response = await fetch(`${API.functionBase}/${name}`, {
@@ -86,8 +73,8 @@
   }
 
   async function loadConfig() {
-    await (window.IEABillingLocalModeReady || Promise.resolve(false));
-    if (localTestMode()) {
+    await (window.IEABillingLocalMockReady || Promise.resolve(false));
+    if (localMockActive()) {
       const data = await request("billing-config", null, "GET");
       config = data;
       return data;
@@ -128,7 +115,10 @@
       INTERNAL_ERROR: "The service could not complete that request. Try again shortly.",
       INVALID_TXID: "Enter the 64-character transaction ID (TXID) from your wallet.",
       INVALID_PAYMENT_METHOD: "Choose USDT (TRC20) to continue.",
+      INVALID_PHONE: "Enter a valid Kenyan mobile number, such as 0712345678.", PAYMENT_FAILED: "M-Pesa did not complete. Check the PIN prompt or try again with your M-Pesa account.",
+      PAYMENT_CANCELLED: "You cancelled the M-Pesa prompt. Start a new checkout when you are ready.", STATUS_UNVERIFIED: "We could not confirm the amount and order reference yet. Your subscription has not been activated; check again shortly.",
       BILLING_CONFIGURATION: "Payment configuration is unavailable. Please contact support before sending any funds.",
+      PAYHERO_ERROR: "M-Pesa status is temporarily unavailable. We have not activated a subscription; please check again shortly.",
     };
     const element = typeof target === "string" ? $(target) : target;
     if (!element) return;
@@ -164,11 +154,6 @@
       window.IEAQRCode.toCanvas(canvas, config.paymentAddress, { width: 240, margin: 2, errorCorrectionLevel: "M" })
         .catch(() => showError("#payment-status", "API_ERROR", order.orderId));
     } else showError("#payment-status", "API_ERROR", order.orderId);
-    if (localTestMode()) {
-      $("#test-status-tools").hidden = false;
-      $("#test-status-scenario").value = "pending";
-      $("#payment-txid").value = "a".repeat(64);
-    }
     if (countdownTimer) clearInterval(countdownTimer);
     const update = () => {
       const remaining = Date.parse(order.expiresAt) - Date.now();
@@ -232,23 +217,57 @@
 
   function openCheckout(plan) {
     selectedPlan = plan;
-    selectedPaymentMethod = "usdt-trc20";
-    const method = $('input[name="paymentMethod"][value="usdt-trc20"]');
+    selectedPaymentMethod = localMockActive() ? "mobile-money" : "usdt-trc20";
+    const method = $(`input[name="paymentMethod"][value="${selectedPaymentMethod}"]`);
     if (method) method.checked = true;
     $$(".payment-method-card").forEach((card) => card.classList.toggle("is-selected", Boolean($("input:checked", card))));
     show("#checkout-view");
-    setText("#selected-plan", plan === "annual" ? "Annual · 300 USDT · 365 days" : "Monthly · 50 USDT · 30 days");
+    if (localMockActive()) {
+      $("#mobile-fields").hidden = false;
+      $("#mobile-phone").required = true;
+      const usdtCard = $('input[name="paymentMethod"][value="usdt-trc20"]')?.closest(".payment-method-card");
+      if (usdtCard) usdtCard.hidden = true;
+    }
+    updatePlanSummary();
     $("#order-error").textContent = "";
+  }
+
+  function updatePlanSummary() {
+    const annual = selectedPlan === "annual";
+    const planName = annual ? "Annual" : "Monthly";
+    const days = annual ? 365 : 30;
+    const usdt = annual ? 300 : 50;
+    const kes = config?.pricesKes?.[selectedPlan];
+    const price = selectedPaymentMethod === "mobile-money" && Number.isFinite(Number(kes))
+      ? `KES ${Number(kes).toLocaleString()}` : `${usdt} USDT`;
+    setText("#selected-plan", `${planName} · ${price} · ${days} days`);
   }
 
   async function createOrder(event) {
     event.preventDefault();
-    if (selectedPaymentMethod !== "usdt-trc20") return showError("#order-error", "INVALID_PAYMENT_METHOD");
+    if (localMockActive() && selectedPaymentMethod !== "mobile-money") return showError("#order-error", "INVALID_PAYMENT_METHOD");
+    if (selectedPaymentMethod === "card") return showError("#order-error", "INVALID_PAYMENT_METHOD");
     const button = $("#create-order-form button[type=submit]");
     button.disabled = true;
     try {
       const receipt = localStorage.getItem(STORAGE_KEY) || "";
       const email = $("#order-email").value.trim();
+      if (selectedPaymentMethod === "mobile-money") {
+        const phoneNumber = $("#mobile-phone").value.trim();
+        const customerName = $("#mobile-name").value.trim();
+        const result = await request("create-mobile-order", { plan: selectedPlan, phoneNumber, customerName, email, receiptCode: receipt });
+        if (!result.orderId) return showError("#order-error", result.code || "API_ERROR");
+        const record = { orderId: result.orderId, plan: result.plan, amountKes: result.amountKes, phoneNumber,
+          expiresAt: result.expiresAt, receiptCode: result.receiptCode || receipt, method: "mobile-money" };
+        storePending(record);
+        show("#mobile-payment-view");
+        setText("#mobile-payment-phone", phoneNumber);
+        setText("#mobile-payment-amount", `KES ${Number(result.amountKes).toLocaleString()}`);
+        setText("#mobile-payment-status", "Waiting for M-Pesa confirmation…");
+        startMobilePolling(record);
+        return;
+      }
+      if (selectedPaymentMethod !== "usdt-trc20") return showError("#order-error", "INVALID_PAYMENT_METHOD");
       const result = await request("create-order", { plan: selectedPlan, paymentMethod: selectedPaymentMethod, email, receiptCode: receipt });
       if (!result.orderId) return showError("#order-error", result.code || "API_ERROR");
       const record = {
@@ -264,6 +283,39 @@
     } finally {
       button.disabled = false;
     }
+  }
+
+  let mobilePollTimer = null;
+  let mobileCountdownTimer = null;
+  function startMobilePolling(order) {
+    if (mobilePollTimer) clearInterval(mobilePollTimer);
+    if (mobileCountdownTimer) clearInterval(mobileCountdownTimer);
+    const updateCountdown = () => {
+      const remaining = Date.parse(order.expiresAt) - Date.now();
+      if (remaining <= 0) {
+        clearInterval(mobileCountdownTimer); clearInterval(mobilePollTimer);
+        showError("#mobile-payment-status", "ORDER_EXPIRED", order.orderId);
+        return false;
+      }
+      setText("#mobile-order-countdown", `${Math.floor(remaining / 60000)}:${String(Math.floor((remaining % 60000) / 1000)).padStart(2, "0")}`);
+      return true;
+    };
+    const poll = async () => {
+      if (!updateCountdown()) return;
+      try {
+        const result = await request("payhero-status", { orderId: order.orderId, receiptCode: order.receiptCode || "" });
+        if (result.code === "PAYMENT_CONFIRMED") {
+          clearInterval(mobilePollTimer); clearInterval(mobileCountdownTimer);
+          showReceipt(result, result.receiptCode || order.receiptCode, Boolean(result.receiptCode));
+        } else if (["PAYMENT_FAILED", "PAYMENT_CANCELLED", "ORDER_EXPIRED", "STATUS_UNVERIFIED"].includes(result.code)) {
+          clearInterval(mobilePollTimer); clearInterval(mobileCountdownTimer);
+          showError("#mobile-payment-status", result.code, order.orderId);
+        } else setText("#mobile-payment-status", "Waiting for M-Pesa confirmation…");
+      } catch (_) { setText("#mobile-payment-status", "Still checking the payment status…"); }
+    };
+    updateCountdown(); poll();
+    mobilePollTimer = setInterval(poll, 5000);
+    mobileCountdownTimer = setInterval(updateCountdown, 1000);
   }
 
   async function checkPayment(event) {
@@ -362,16 +414,24 @@
         show("#payments-closed");
         return;
       }
-      if (data.testMode && localTestMode()) $("#local-test-banner").hidden = false;
       show("#pricing-view");
-      if (data.unavailable || !data.paymentAddress) {
+      if (data.unavailable || (!data.paymentAddress && !data.mockMobileOnly)) {
         showError("#restore-result", "API_ERROR");
         return;
+      }
+      if (data.mockMobileOnly) {
+        const usdtCard = $('input[name="paymentMethod"][value="usdt-trc20"]')?.closest(".payment-method-card");
+        if (usdtCard) usdtCard.hidden = true;
       }
       readPending();
       const receipt = localStorage.getItem(STORAGE_KEY);
       if (receipt) $("#restore-code").value = receipt;
-      if (pending && pending.orderId && Date.parse(pending.expiresAt) > Date.now()) renderPayment(pending);
+      if (pending?.method === "mobile-money" && Date.parse(pending.expiresAt) > Date.now()) {
+        show("#mobile-payment-view");
+        setText("#mobile-payment-phone", pending.phoneNumber);
+        setText("#mobile-payment-amount", `KES ${Number(pending.amountKes).toLocaleString()}`);
+        startMobilePolling(pending);
+      } else if (pending && pending.orderId && Date.parse(pending.expiresAt) > Date.now()) renderPayment(pending);
       const params = new URLSearchParams(window.location.search);
       if (params.get("plan") === "annual" || params.get("plan") === "monthly") openCheckout(params.get("plan"));
     });
@@ -382,15 +442,20 @@
     if ($("#restore-form")) $("#restore-form").addEventListener("submit", restore);
     if ($("#create-order-form")) $("#create-order-form").addEventListener("submit", createOrder);
     if ($("#confirm-payment-form")) $("#confirm-payment-form").addEventListener("submit", checkPayment);
+    $$('[data-cancel-mobile]').forEach((button) => button.addEventListener("click", () => {
+      if (mobilePollTimer) clearInterval(mobilePollTimer);
+      if (mobileCountdownTimer) clearInterval(mobileCountdownTimer);
+      localStorage.removeItem(PENDING_KEY); pending = null; show("#pricing-view");
+    }));
     $$('input[name="paymentMethod"]').forEach((input) => input.addEventListener("change", () => {
       if (input.disabled) return;
       selectedPaymentMethod = input.value;
       $$(".payment-method-card").forEach((card) => card.classList.toggle("is-selected", Boolean($("input:checked", card))));
+      const mobile = selectedPaymentMethod === "mobile-money";
+      $("#mobile-fields").hidden = !mobile;
+      $("#mobile-phone").required = mobile;
+      updatePlanSummary();
     }));
-    if ($("#test-status-scenario")) $("#test-status-scenario").addEventListener("change", () => {
-      const starts = { pending: "a", confirmed: "a", expired: "e", "wrong-amount": "b", "wrong-token": "c", "txid-used": "d" };
-      $("#payment-txid").value = (starts[$("#test-status-scenario").value] || "a").repeat(64);
-    });
     $$('[data-select-plan]').forEach((button) => button.addEventListener("click", () => openCheckout(button.dataset.selectPlan)));
     $$('[data-back-pricing]').forEach((button) => button.addEventListener("click", () => show("#pricing-view")));
     $$('[data-renew]').forEach((button) => button.addEventListener("click", () => {

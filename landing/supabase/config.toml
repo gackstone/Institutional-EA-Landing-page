@@ -20,3 +20,12 @@ verify_jwt = false
 
 [functions.subscription-status]
 verify_jwt = false
+
+[functions.payhero-callback]
+verify_jwt = false
+
+[functions.payhero-status]
+verify_jwt = false
+
+[functions.create-mobile-order]
+verify_jwt = false

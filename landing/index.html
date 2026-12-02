@@ -66,6 +66,9 @@
             </button>
             <ul class="dropdown-menu" id="platforms-menu" role="menu">
               <li role="none">
+                <a role="menuitem" class="dropdown-item" href="#platforms">All platforms</a>
+              </li>
+              <li role="none">
                 <a
                   role="menuitem"
                   class="dropdown-item is-disabled is-loading"
@@ -116,6 +119,7 @@
             </ul>
           </li>
           <li><a href="#how-it-works" class="nav-link">How it works</a></li>
+          <li><a href="/pricing" class="nav-link">Pricing</a></li>
           <li><a href="#documentation" class="nav-link">Docs</a></li>
           <li><a href="#faqs" class="nav-link">FAQs</a></li>
         </ul>
@@ -463,7 +467,7 @@
     </section>
 
     <!-- 4. ONE BOT, EVERY DEVICE -->
-    <section class="section devices-section" id="devices">
+    <section class="section devices-section" id="platforms">
       <div class="container">
         <div class="section-header reveal">
           <h2 class="section-title">One bot, every device</h2>
@@ -767,7 +771,7 @@
                 <li>For the Windows desktop companion, use a 64-bit Windows 10 or 11 computer with MetaTrader 5 installed. The installer includes the companion runtime; you do not need to install Python separately.</li>
                 <li>Install and open the Windows companion, sign in if prompted, and select the MT5 setup wizard for your terminal.</li>
                 <li>Follow the wizard to install and attach the bridge Expert Advisor (the connector between MT5 and the engine) to a chart. Check that MT5 and the companion report a healthy connection.</li>
-                <li>Confirm the intended account and symbol availability, allow the engine to load market history, and verify status and event logs. The checked-in configuration starts in demo mode with live trading disabled.</li>
+                <li>Confirm the intended account and symbol availability, allow the engine to load market history, and verify status and event logs. The checked-in configuration uses simulation mode with live trading disabled.</li>
                 <li>For mobile monitoring, use Android 7.0 or later, download the <a data-link="android">Android APK v<span data-download-version="android"></span></a>, allow your browser to install unknown apps, and open the file. If Android says the app is not installed, uninstall the older version first because the signing key changed. Then pair the app with the desktop. Mobile access is read-only.</li>
               </ol>
             </div>
@@ -917,11 +921,11 @@
           <ul>
             <li><a href="#home">Home</a></li>
             <li><a href="#how-it-works">How it works</a></li>
+            <li><a href="/pricing">Pricing</a></li>
             <li><a href="#documentation">Documentation</a></li>
             <li><a href="#faqs">FAQs</a></li>
             <li><a data-link="windows">Windows installer v<span data-download-version="windows"></span></a></li>
             <li><a data-link="android">Android APK v<span data-download-version="android"></span></a></li>
-            <li><a data-pricing-link data-pricing-path="pricing.html" hidden>Windows plans</a></li>
           </ul>
         </div>
       </div>
