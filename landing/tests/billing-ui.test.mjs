@@ -82,21 +82,67 @@ test("callback is public and credential-like values are absent from the reposito
   assert.match(read("../.gitignore"), /^!\.env\.example$/m);
 });
 
-test("QR generation is local, test mode is localhost-only, and no exchange branding is shown", () => {
+test("QR generation is local and no exchange branding is shown", () => {
   const html = read("pricing.html");
   const ui = read("js/billing.js");
   const config = read("js/billing-config.js");
   assert.match(html, /js\/vendor\/qrcode\.js/);
-  assert.doesNotMatch(html, /cdn|https?:\/\//i);
+  assert.doesNotMatch(html, /api\.qrserver|chart\.googleapis/i);
   assert.match(read("js/vendor/qrcode.js"), /qr\.addData\(String\(text\)\)/);
-  assert.match(html, /TEST MODE — no real payment/);
-  assert.match(ui, /\["localhost", "127\.0\.0\.1", "\[::1\]"\]/);
-  assert.match(ui, /if \(localTestMode\(\)\) return mockRequest/);
+  assert.match(ui, /localMockActive\(\)/);
+  assert.doesNotMatch(ui, /IEABillingTestMode|test-status-scenario|test-payhero-scenario/);
   assert.doesNotMatch(html, /Binance|Bybit|assets\/binance-logo\.png/i);
   assert.doesNotMatch(config, /anon-key-value|service-role-key-value/i);
   assert.match(read(".gitignore"), /js\/billing-local-override\.js/);
-  assert.match(read("js/billing-local-override.example.js"), /TEST ONLY - NOT A WALLET/);
+  assert.match(read("js/billing-local-override.example.js"), /enabled: true/);
+  assert.doesNotMatch(read("js/billing-local-override.example.js"), /address|contract|token/i);
   assert.match(html, /Payments are sent directly on the Tron network\. We never ask for your wallet's private keys or seed phrase\./);
+});
+
+test("Pricing appears in desktop and mobile navigation and is active on pricing", () => {
+  const landing = read("index.html");
+  const pricing = read("pricing.html");
+  assert.match(landing, /How it works<\/a>[\s\S]*?<a href="\/pricing" class="nav-link">Pricing<\/a>[\s\S]*?<a href="#documentation" class="nav-link">Docs/);
+  assert.match(landing, /<a href="\/pricing">Pricing<\/a>/);
+  assert.match(pricing, /How it works<\/a>[\s\S]*?<a href="\/pricing" class="nav-link" aria-current="page">Pricing<\/a>[\s\S]*?<a href="\/#documentation"/);
+  assert.match(pricing, /class="menu-toggle"/);
+  assert.match(pricing, /<nav class="main-nav" id="main-nav"[\s\S]*?aria-label="Primary navigation"/);
+  assert.match(pricing, /href="\/#platforms"/);
+});
+
+test("shipped HTML and JavaScript contain no obsolete test or demo copy", () => {
+  const visit = (dir) => fs.readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap((entry) => {
+    const relative = path.join(dir, entry.name);
+    if (entry.isDirectory()) return visit(relative);
+    return /\.(?:html|js)$/i.test(entry.name) ? [relative] : [];
+  });
+  for (const file of [...visit("." )].filter((f) => !f.startsWith(`tests${path.sep}`))) {
+    assert.doesNotMatch(read(file), /TEST MODE|\bdemo\b|no real payment/i, `${file} contains obsolete user-facing copy`);
+  }
+  assert.doesNotMatch(read("pricing.html"), /local-test-banner|test-mode/i);
+});
+
+test("local mock can activate only on exact loopback hostnames with ignored override", () => {
+  const window = {};
+  vm.runInNewContext(read("js/billing-mock-guard.js"), { window });
+  const guard = window.IEABillingMockGuard;
+  for (const host of ["localhost", "127.0.0.1"]) {
+    assert.equal(guard.isAllowedHost(host), true);
+    assert.equal(guard.isActive(host, { enabled: true }), true);
+    assert.equal(guard.isActive(host, { enabled: false }), false);
+  }
+  for (const host of ["arcadefx.live", "www.arcadefx.live", "localhost.evil", "192.168.1.5", "[::1]"]) {
+    assert.equal(guard.isAllowedHost(host), false, host);
+    assert.equal(guard.isActive(host, { enabled: true }), false, host);
+  }
+  const ui = read("js/billing.js");
+  assert.match(ui, /localMockActive\(\) && selectedPaymentMethod !== "mobile-money"/);
+  assert.match(ui, /if \(localMockActive\(\)\) return mockRequest/);
+  assert.match(ui, /create-order" \|\| name === "check-payment"\) return Promise\.resolve\(\{ code: "INVALID_PAYMENT_METHOD" \}\)/);
+  assert.doesNotMatch(ui, /paymentAddress:\s*override|usdtTrc20Contract:\s*override/);
+  assert.match(ui, /IEABillingLocalMockReady/);
+  assert.doesNotMatch(read("pricing.html"), /URLSearchParams\(location\.search\).*testMode|testMode.*URLSearchParams/i);
+  assert.match(read("pricing.html"), /Local M-Pesa payment mock is active; no payment provider is contacted/);
 });
 
 test("vendored QR renderer draws a local canvas from the raw address string", async () => {
@@ -106,7 +152,7 @@ test("vendored QR renderer draws a local canvas from the raw address string", as
   const rectangles = [];
   const context = { fillRect: (...args) => rectangles.push(args), fillStyle: "" };
   const canvas = { width: 0, height: 0, getContext: () => context };
-  const address = "TEST ONLY - NOT A WALLET";
+  const address = "LOCAL MOCK ADDRESS";
   await window.IEAQRCode.toCanvas(canvas, address, { width: 240, margin: 2 });
   assert.equal(canvas.width, 240);
   assert.equal(canvas.height, 240);

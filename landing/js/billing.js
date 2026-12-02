@@ -13,46 +13,21 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
-  function localTestMode() {
-    return window.IEABillingTestMode === true && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+  function localMockActive() {
+    return window.IEABillingLocalMockEnabled === true
+      && window.IEABillingMockGuard?.isActive(location.hostname, window.IEABillingLocalOverride) === true;
   }
 
   function mockRequest(name, body) {
-    const override = window.IEABillingLocalOverride;
     if (name === "billing-config") return Promise.resolve({
-      enabled: true, paymentAddress: override.address, usdtTrc20Contract: override.usdtContract, testMode: true,
+      enabled: true, mockMobileOnly: true,
       pricesKes: { monthly: 1200, annual: 7200 },
     });
     if (name === "create-mobile-order") return Promise.resolve({ orderId: crypto.randomUUID(), plan: body.plan,
       amountKes: body.plan === "annual" ? 7200 : 1200, expiresAt: new Date(Date.now() + 15 * 60_000).toISOString(),
       receiptCode: "MOCK-RECEIPT-ONLY", phoneNumber: body.phoneNumber });
-    if (name === "create-order") {
-      if (body.paymentMethod !== "usdt-trc20") return Promise.resolve({ code: "INVALID_PAYMENT_METHOD" });
-      const price = body.plan === "annual" ? 300 : 50;
-      const now = Date.now();
-      return Promise.resolve({
-        orderId: crypto.randomUUID(), plan: body.plan, priceUsdt: price, exactAmount: `${price}.037`,
-        createdAt: new Date(now).toISOString(), expiresAt: new Date(now + 30 * 60_000).toISOString(),
-        receiptCode: "MOCK-RECEIPT-ONLY",
-      });
-    }
-    if (name === "check-payment") {
-      const scenario = $("#test-status-scenario")?.value || "pending";
-      const codes = {
-        pending: "PENDING", confirmed: "PAYMENT_CONFIRMED", expired: "ORDER_EXPIRED",
-        "wrong-amount": "WRONG_AMOUNT", "wrong-token": "WRONG_TOKEN", "txid-used": "TXID_USED",
-      };
-      const code = codes[scenario] || "PENDING";
-      return Promise.resolve(code === "PAYMENT_CONFIRMED"
-        ? { code, expiresAt: new Date(Date.now() + 30 * 86400_000).toISOString(), receiptCode: "MOCK-RECEIPT-ONLY" }
-        : { code });
-    }
+    if (name === "create-order" || name === "check-payment") return Promise.resolve({ code: "INVALID_PAYMENT_METHOD" });
     if (name === "payhero-status") {
-      const scenario = $("#test-payhero-scenario")?.value || "pending";
-      if (scenario === "confirmed") return Promise.resolve({ code: "PAYMENT_CONFIRMED", expiresAt: new Date(Date.now() + 30 * 86400_000).toISOString(), receiptCode: "MOCK-RECEIPT-ONLY" });
-      if (scenario === "failed") return Promise.resolve({ code: "PAYMENT_FAILED" });
-      if (scenario === "cancelled") return Promise.resolve({ code: "PAYMENT_CANCELLED" });
-      if (scenario === "timeout") return Promise.resolve({ code: "ORDER_EXPIRED" });
       return Promise.resolve({ code: "PENDING" });
     }
     if (name === "get-download") return Promise.resolve({ code: "DOWNLOAD_UNAVAILABLE" });
@@ -84,7 +59,7 @@
   }
 
   async function request(name, body, method = "POST") {
-    if (localTestMode()) return mockRequest(name, body || {});
+    if (localMockActive()) return mockRequest(name, body || {});
     const headers = { apikey: API.supabaseAnonKey };
     if (method === "POST") headers["content-type"] = "application/json";
     const response = await fetch(`${API.functionBase}/${name}`, {
@@ -98,8 +73,8 @@
   }
 
   async function loadConfig() {
-    await (window.IEABillingLocalModeReady || Promise.resolve(false));
-    if (localTestMode()) {
+    await (window.IEABillingLocalMockReady || Promise.resolve(false));
+    if (localMockActive()) {
       const data = await request("billing-config", null, "GET");
       config = data;
       return data;
@@ -179,11 +154,6 @@
       window.IEAQRCode.toCanvas(canvas, config.paymentAddress, { width: 240, margin: 2, errorCorrectionLevel: "M" })
         .catch(() => showError("#payment-status", "API_ERROR", order.orderId));
     } else showError("#payment-status", "API_ERROR", order.orderId);
-    if (localTestMode()) {
-      $("#test-status-tools").hidden = false;
-      $("#test-status-scenario").value = "pending";
-      $("#payment-txid").value = "a".repeat(64);
-    }
     if (countdownTimer) clearInterval(countdownTimer);
     const update = () => {
       const remaining = Date.parse(order.expiresAt) - Date.now();
@@ -247,11 +217,17 @@
 
   function openCheckout(plan) {
     selectedPlan = plan;
-    selectedPaymentMethod = "usdt-trc20";
-    const method = $('input[name="paymentMethod"][value="usdt-trc20"]');
+    selectedPaymentMethod = localMockActive() ? "mobile-money" : "usdt-trc20";
+    const method = $(`input[name="paymentMethod"][value="${selectedPaymentMethod}"]`);
     if (method) method.checked = true;
     $$(".payment-method-card").forEach((card) => card.classList.toggle("is-selected", Boolean($("input:checked", card))));
     show("#checkout-view");
+    if (localMockActive()) {
+      $("#mobile-fields").hidden = false;
+      $("#mobile-phone").required = true;
+      const usdtCard = $('input[name="paymentMethod"][value="usdt-trc20"]')?.closest(".payment-method-card");
+      if (usdtCard) usdtCard.hidden = true;
+    }
     updatePlanSummary();
     $("#order-error").textContent = "";
   }
@@ -269,6 +245,7 @@
 
   async function createOrder(event) {
     event.preventDefault();
+    if (localMockActive() && selectedPaymentMethod !== "mobile-money") return showError("#order-error", "INVALID_PAYMENT_METHOD");
     if (selectedPaymentMethod === "card") return showError("#order-error", "INVALID_PAYMENT_METHOD");
     const button = $("#create-order-form button[type=submit]");
     button.disabled = true;
@@ -284,11 +261,9 @@
           expiresAt: result.expiresAt, receiptCode: result.receiptCode || receipt, method: "mobile-money" };
         storePending(record);
         show("#mobile-payment-view");
-        $("#test-payhero-tools").hidden = !localTestMode();
         setText("#mobile-payment-phone", phoneNumber);
         setText("#mobile-payment-amount", `KES ${Number(result.amountKes).toLocaleString()}`);
         setText("#mobile-payment-status", "Waiting for M-Pesa confirmation…");
-        if (localTestMode()) $("#test-payhero-scenario").value = "pending";
         startMobilePolling(record);
         return;
       }
@@ -439,18 +414,20 @@
         show("#payments-closed");
         return;
       }
-      if (data.testMode && localTestMode()) $("#local-test-banner").hidden = false;
       show("#pricing-view");
-      if (data.unavailable || !data.paymentAddress) {
+      if (data.unavailable || (!data.paymentAddress && !data.mockMobileOnly)) {
         showError("#restore-result", "API_ERROR");
         return;
+      }
+      if (data.mockMobileOnly) {
+        const usdtCard = $('input[name="paymentMethod"][value="usdt-trc20"]')?.closest(".payment-method-card");
+        if (usdtCard) usdtCard.hidden = true;
       }
       readPending();
       const receipt = localStorage.getItem(STORAGE_KEY);
       if (receipt) $("#restore-code").value = receipt;
       if (pending?.method === "mobile-money" && Date.parse(pending.expiresAt) > Date.now()) {
         show("#mobile-payment-view");
-        $("#test-payhero-tools").hidden = !localTestMode();
         setText("#mobile-payment-phone", pending.phoneNumber);
         setText("#mobile-payment-amount", `KES ${Number(pending.amountKes).toLocaleString()}`);
         startMobilePolling(pending);
@@ -479,10 +456,6 @@
       $("#mobile-phone").required = mobile;
       updatePlanSummary();
     }));
-    if ($("#test-status-scenario")) $("#test-status-scenario").addEventListener("change", () => {
-      const starts = { pending: "a", confirmed: "a", expired: "e", "wrong-amount": "b", "wrong-token": "c", "txid-used": "d" };
-      $("#payment-txid").value = (starts[$("#test-status-scenario").value] || "a").repeat(64);
-    });
     $$('[data-select-plan]').forEach((button) => button.addEventListener("click", () => openCheckout(button.dataset.selectPlan)));
     $$('[data-back-pricing]').forEach((button) => button.addEventListener("click", () => show("#pricing-view")));
     $$('[data-renew]').forEach((button) => button.addEventListener("click", () => {

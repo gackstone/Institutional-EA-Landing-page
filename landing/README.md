@@ -84,7 +84,7 @@ Copy-Item js/billing-local-override.example.js js/billing-local-override.js
 npx serve .
 ```
 
-Open `http://localhost:3000/pricing?plan=monthly&testMode=1`. The banner marks the local mock, which uses a fake address and never calls Supabase or submits a transaction. To check the closed production view, use `http://localhost:3000/pricing` without `testMode=1`; remove the override afterward with `Remove-Item js/billing-local-override.js`.
+Open `http://localhost:3000/pricing?plan=monthly`. The localhost-only M-Pesa mock intercepts billing requests and prints a warning in the browser console. It cannot contact PayHero or show USDT transfer details. To check the closed view, use `http://localhost:3000/pricing` and remove the override afterward with `Remove-Item js/billing-local-override.js`.
 
 The override is ignored by Git and the loader refuses to activate it outside localhost. The committed config cannot enable the test flow.
 

@@ -9,19 +9,46 @@
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/billing.css">
+  <script src="js/billing-mock-guard.js"></script>
 </head>
 <body class="billing-page">
   <a class="skip-link" href="#main-content">Skip to main content</a>
-  <header class="site-header">
+  <header class="site-header" id="top">
     <div class="container nav-container">
-      <a href="index.html#home" class="brand" aria-label="Institutional EA home">
-        <span class="brand-tile"><img src="assets/logo.png" alt="" width="462" height="512" class="brand-logo-img"></span>
-        <span class="brand-text"><span class="brand-name">Institutional EA</span><span class="brand-subtext">powered by arcade fx</span></span>
+      <a href="/#home" class="brand" aria-label="Institutional EA Home">
+        <span class="brand-tile">
+          <img src="assets/logo.png" alt="Institutional EA logo" width="462" height="512" class="brand-logo-img">
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Institutional EA</span>
+          <span class="brand-subtext">powered by arcade fx</span>
+        </span>
       </a>
-      <a class="billing-back" href="index.html#home">Back to home</a>
+
+      <nav class="main-nav" id="main-nav" aria-label="Primary navigation">
+        <ul class="nav-list">
+          <li><a href="/#home" class="nav-link">Home</a></li>
+          <li><a href="/#platforms" class="nav-link">Platforms</a></li>
+          <li><a href="/#how-it-works" class="nav-link">How it works</a></li>
+          <li><a href="/pricing" class="nav-link" aria-current="page">Pricing</a></li>
+          <li><a href="/#documentation" class="nav-link">Docs</a></li>
+          <li><a href="/#faqs" class="nav-link">FAQs</a></li>
+        </ul>
+        <div class="nav-cta-mobile">
+          <a class="btn btn-primary" href="https://wa.me/254712052104" target="_blank" rel="noopener noreferrer">WhatsApp Support</a>
+        </div>
+      </nav>
+
+      <div class="nav-actions">
+        <a class="btn btn-primary nav-cta-desktop" href="https://wa.me/254712052104" target="_blank" rel="noopener noreferrer">WhatsApp Support</a>
+        <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="main-nav">
+          <span class="menu-bar"></span>
+          <span class="menu-bar"></span>
+          <span class="menu-bar"></span>
+        </button>
+      </div>
     </div>
   </header>
-  <div id="local-test-banner" class="local-test-banner" role="alert" hidden>TEST MODE — no real payment or blockchain transaction will happen. Never send funds from this demo.</div>
 
   <main id="main-content" class="billing-main container">
     <section id="payments-closed" class="billing-card billing-closed" aria-live="polite" hidden>
@@ -122,17 +149,6 @@
       <p>Amount: <strong id="mobile-payment-amount"></strong></p>
       <p>Order expires in: <strong id="mobile-order-countdown"></strong></p>
       <p id="mobile-payment-status" class="billing-status" role="status" aria-live="polite">Waiting for M-Pesa confirmation…</p>
-      <details id="test-payhero-tools" class="test-status-tools" hidden>
-        <summary>Test M-Pesa responses</summary>
-        <label for="test-payhero-scenario">Select a mocked response</label>
-        <select id="test-payhero-scenario">
-          <option value="pending">Waiting for payment</option>
-          <option value="confirmed">Payment successful</option>
-          <option value="failed">Payment failed / wrong PIN</option>
-          <option value="cancelled">Payment cancelled</option>
-          <option value="timeout">Order timed out</option>
-        </select>
-      </details>
       <button class="btn btn-secondary" type="button" data-cancel-mobile>Cancel checkout</button>
     </section>
 
@@ -167,21 +183,6 @@
         <input id="payment-txid" name="txid" autocomplete="off" spellcheck="false" maxlength="64" minlength="64" pattern="[A-Fa-f0-9]{64}" required>
         <button class="btn btn-primary" type="submit">Verify payment</button>
       </form>
-      <details id="test-status-tools" class="test-status-tools" hidden>
-        <summary>Test status scenarios</summary>
-        <label for="test-status-scenario">Select a mocked response</label>
-        <select id="test-status-scenario">
-          <option value="pending">Waiting for payment</option>
-          <option value="confirmed">Confirmed</option>
-          <option value="expired">Expired</option>
-          <option value="wrong-amount">Wrong amount</option>
-          <option value="wrong-token">Wrong network or token</option>
-          <option value="txid-used">TXID already used</option>
-          <option value="failed">M-Pesa failed</option>
-          <option value="cancelled">M-Pesa cancelled</option>
-          <option value="timeout">Order timed out</option>
-        </select>
-      </details>
       <p id="payment-status" class="billing-status" role="status" aria-live="polite"></p>
       <a id="order-support" class="billing-support" target="_blank" rel="noopener noreferrer">WhatsApp support about this order</a>
       <p class="billing-security-note">Payments are sent directly on the Tron network. We never ask for your wallet's private keys or seed phrase.</p>
@@ -203,9 +204,8 @@
     </section>
   </main>
   <script>
-    window.IEABillingLocalModeReady = (async () => {
-      const localHost = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
-      if (!localHost || new URLSearchParams(location.search).get("testMode") !== "1") return false;
+    window.IEABillingLocalMockReady = (async () => {
+      if (!window.IEABillingMockGuard?.isAllowedHost(location.hostname)) return false;
       try {
         const response = await fetch("js/billing-local-override.js", { method: "HEAD", cache: "no-store" });
         if (!response.ok) return false;
@@ -216,13 +216,16 @@
           script.onerror = reject;
           document.head.append(script);
         });
-        window.IEABillingTestMode = window.IEABillingLocalOverride?.enabled === true;
-        return window.IEABillingTestMode;
+        const active = window.IEABillingMockGuard.isActive(location.hostname, window.IEABillingLocalOverride);
+        if (active) console.warn("[Institutional EA] Local M-Pesa payment mock is active; no payment provider is contacted.");
+        window.IEABillingLocalMockEnabled = active;
+        return active;
       } catch (_) { return false; }
     })();
   </script>
   <script src="js/billing-config.js"></script>
   <script src="js/vendor/qrcode.js" defer></script>
+  <script src="js/navigation.js" defer></script>
   <script src="js/billing.js" defer></script>
 </body>
 </html>
