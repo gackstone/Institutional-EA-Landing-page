@@ -20,7 +20,7 @@ test("pricing lists subscription packages and directs customers to the invoice p
   assert.doesNotMatch(packages, /AVAILABLE|COMING SOON/);
   assert.match(html, /30 days of access/);
   assert.match(html, /https:\/\/arcadefx\.live\/account\/subscription/);
-  assert.match(html, /Admin verification required/);
+  assert.doesNotMatch(html, /Admin verification required/);
   assert.doesNotMatch(html, /instant TXID verify|id="create-order-form"|js\/billing\.js|js\/billing-config\.js/);
 });
 
