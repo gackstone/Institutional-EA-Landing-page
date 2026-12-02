@@ -15,7 +15,9 @@ test("pricing lists subscription packages and directs customers to the invoice p
   assert.match(html, /Annual package/);
   assert.match(html, /\$300 <span>USD<\/span>/);
   assert.match(html, /365 days of access/);
-  assert.match(html, /value="annual" disabled/);
+  assert.match(html, /value="annual"(?![^>]*disabled)/);
+  const packages = html.split("<fieldset class=\"billing-methods\"")[0];
+  assert.doesNotMatch(packages, /AVAILABLE|COMING SOON/);
   assert.match(html, /30 days of access/);
   assert.match(html, /https:\/\/arcadefx\.live\/account\/subscription/);
   assert.match(html, /Admin verification required/);

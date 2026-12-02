@@ -12,16 +12,13 @@
 .billing-plans { display: grid; grid-template-columns: 1fr; gap: 10px; margin: 16px 0 24px; padding: 0; border: 0; }
 .billing-plans legend { margin-bottom: 2px; color: var(--color-text); font-size: .78rem; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
 .billing-plan, .billing-card { border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-card); }
-.billing-plan { position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-height: 92px; padding: 16px; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
+.billing-plan { position: relative; display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; gap: 12px; min-height: 92px; padding: 16px; cursor: pointer; transition: border-color .15s ease, background .15s ease; }
 .billing-plan input { width: 17px; height: 17px; accent-color: var(--color-primary); }
 .billing-plan-copy { display: grid; gap: 4px; min-width: 0; }
 .billing-plan-copy .billing-eyebrow { margin: 0; }
 .billing-plan .billing-price { display: block; color: var(--color-text); font-size: 1.6rem; line-height: 1.2; }
 .billing-plan .billing-price span { font-size: .9rem; }
 .billing-plan-description { color: var(--color-text-muted); font-size: .82rem; line-height: 1.4; }
-.billing-plan-status { white-space: nowrap; }
-.billing-plan-coming-soon { background: #f3f4f6; cursor: not-allowed; }
-.billing-plan-coming-soon .billing-plan-copy { opacity: .76; }
 .billing-proceed { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin-top: 4px; background: #0757bd; color: #fff; }
 .billing-proceed:hover { background: #064ca5; }
 .billing-plan-featured { border-color: var(--color-primary); box-shadow: 0 0 0 2px var(--color-primary-soft), var(--shadow-card); }
@@ -104,7 +101,6 @@
   .billing-plan { grid-template-columns: 18px minmax(0, 1fr); gap: 9px; min-height: 84px; padding: 12px; }
   .billing-plan input { grid-column: 1; grid-row: 1; }
   .billing-plan-copy { grid-column: 2; grid-row: 1; padding-right: 10px; }
-  .billing-plan-status { grid-column: 2; justify-self: start; }
   .billing-inline-form { grid-template-columns: 1fr; }
   .billing-inline-form label { grid-column: auto; }
   .billing-copy-row { grid-template-columns: 1fr; }
