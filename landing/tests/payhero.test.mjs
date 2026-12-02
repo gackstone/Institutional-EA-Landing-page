@@ -12,6 +12,8 @@ const settings = {
   RECEIPT_HASH_SECRET: "mock", DEPOSIT_ADDRESS: "mock", USDT_TRC20_CONTRACT: "mock",
   PAYHERO_USERNAME: "mock", PAYHERO_PASSWORD: "mock", PAYHERO_CHANNEL_ID: "123",
   PAYHERO_BASIC_AUTH: "Basic mock", PRICE_KES_MONTHLY: "1200", PRICE_KES_ANNUAL: "7200",
+  PAYHERO_CALLBACK_URL: "https://mock.supabase.co/functions/v1/payhero-callback",
+  PAYHERO_API_BASE_URL: "https://backend.payhero.co.ke",
 };
 const order = { id: "f2bd2709-8b1d-4e56-9000-e5be4e195e90", amount_kes: 1200,
   provider_reference: "MOCK-REF", checkout_request_id: "MOCK-CHECKOUT" };
@@ -20,7 +22,9 @@ const callback = (overrides = {}) => ({ response: { ExternalReference: order.id,
   CheckoutRequestID: "MOCK-CHECKOUT", ResultCode: 0, Status: "Success", ...overrides } });
 
 test("mocked successful STK result requires the matching PayHero status and callback", () => {
-  assert.deepEqual(verifyPayHeroSuccess({ status: success(), callback: callback(), order }), { ok: true });
+  assert.deepEqual(verifyPayHeroSuccess({ status: success(), callback: callback(), order }), {
+    ok: true, providerReference: "MOCK-REF", checkoutRequestId: "MOCK-CHECKOUT",
+  });
   assert.equal(normalizeKenyanPhone("0712 345 678"), "254712345678");
   assert.equal(normalizeKenyanPhone("+254112345678"), "254112345678");
   assert.equal(normalizeKenyanPhone("123"), null);
@@ -45,6 +49,24 @@ test("mismatched callback order, amount, CheckoutRequestID or provider reference
     { ok: false, code: "STATUS_UNVERIFIED" });
 });
 
+test("an initiation timeout can be reconciled by receipt code without trusting the browser", () => {
+  const pendingOrder = { ...order, provider_reference: null, checkout_request_id: null };
+  const timeoutCallback = callback({ MpesaReceiptNumber: "QWE123ABC", CheckoutRequestID: "LATE-CHECKOUT" });
+  const result = verifyPayHeroSuccess({
+    status: success({ reference: "PAYHERO-REF", provider_reference: "QWE123ABC" }),
+    callback: timeoutCallback,
+    order: pendingOrder,
+  });
+  assert.deepEqual(result, { ok: true, providerReference: "PAYHERO-REF", checkoutRequestId: "LATE-CHECKOUT" });
+  assert.equal(verifyPayHeroSuccess({
+    status: success({ reference: "PAYHERO-REF", provider_reference: "OTHER-RECEIPT" }),
+    callback: timeoutCallback,
+    order: pendingOrder,
+  }).code, "STATUS_UNVERIFIED");
+  const createOrder = read("supabase/functions/create-mobile-order/index.ts");
+  assert.match(createOrder, /request may have reached PayHero[\s\S]*?PAYMENT_STATUS_UNVERIFIED/);
+});
+
 test("missing credentials or price settings keep billing closed", () => {
   assert.equal(payHeroBillingReady(settings, true), true);
   const missing = { ...settings }; delete missing.PAYHERO_BASIC_AUTH;
@@ -52,6 +74,8 @@ test("missing credentials or price settings keep billing closed", () => {
   assert.equal(payHeroBillingReady({ ...settings, PRICE_KES_MONTHLY: "0" }, true), false);
   assert.equal(payHeroBillingReady({ ...settings, PAYHERO_CHANNEL_ID: "invalid" }, true), false);
   assert.equal(payHeroBillingReady({ ...settings, PAYHERO_BASIC_AUTH: "missing-prefix" }, true), false);
+  assert.equal(payHeroBillingReady({ ...settings, PAYHERO_CALLBACK_URL: "https://evil.example/callback" }, true), false);
+  assert.equal(payHeroBillingReady({ ...settings, PAYHERO_API_BASE_URL: "https://evil.example" }, true), false);
   assert.equal(payHeroBillingReady(settings, false), false);
 });
 

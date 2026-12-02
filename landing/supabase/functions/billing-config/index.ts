@@ -2,7 +2,7 @@ import { corsHeaders, enabled } from "../_shared/billing.ts";
 import { isValidTronAddress } from "../_shared/billing-core.mjs";
 import { payHeroBillingReady } from "../_shared/payhero-core.mjs";
 
-Deno.serve((request: Request) => {
+Deno.serve(async (request: Request) => {
   const origin = request.headers.get("origin");
   if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(origin) });
   if (request.method !== "GET" || origin !== "https://arcadefx.live") {
