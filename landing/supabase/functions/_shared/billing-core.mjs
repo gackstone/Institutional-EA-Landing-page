@@ -11,10 +11,6 @@ export function exactAmount(price, suffix) {
   return `${price}.${String(suffix).padStart(3, "0")}`;
 }
 
-export function billingIsEnabled(value) {
-  return value === "true";
-}
-
 export function selectTronGridTransfer({ data, txid, order, paymentAddress, usdtContract }) {
   if (!Array.isArray(data)) return { code: "TRONGRID_ERROR" };
   const expectedTxid = String(txid || "").toLowerCase();

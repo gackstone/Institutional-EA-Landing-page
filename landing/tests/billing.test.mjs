@@ -2,7 +2,6 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {
   classifyTransfer,
-  billingIsEnabled,
   extendedExpiry,
   isValidTronAddress,
   insertWithUniqueAmount,
@@ -137,13 +136,6 @@ test("active subscription time extends from the existing expiry", () => {
 
 test("expired subscription time extends from now", () => {
   assert.equal(extendedExpiry(new Date(NOW - 5 * 86400000).toISOString(), NOW, 365), new Date(NOW + 365 * 86400000).toISOString());
-});
-
-test("billing stays closed unless its server secret is exactly true", () => {
-  assert.equal(billingIsEnabled("false"), false);
-  assert.equal(billingIsEnabled(undefined), false);
-  assert.equal(billingIsEnabled("TRUE"), false);
-  assert.equal(billingIsEnabled("true"), true);
 });
 
 test("the new migration shortens checkout orders and keeps TXIDs unique", async () => {
