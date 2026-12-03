@@ -11,6 +11,6 @@ export function retiredCheckout(request: Request): Response {
   return new Response(JSON.stringify({
     code: "CHECKOUT_MOVED",
     message: "Checkout has moved to the authenticated Institutional EA account portal.",
-    url: "https://arcadefx.live/account/subscription",
+    url: "https://portal.arcadefx.live/account/subscription",
   }), { status: 410, headers });
 }
