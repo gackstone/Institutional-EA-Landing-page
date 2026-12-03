@@ -71,7 +71,7 @@ Because there is no build step, set the project root/publish directory to `landi
 
 ## Subscription Billing
 
-Pricing is displayed in USD. Customers sign in through the main app at `https://arcadefx.live/account/subscription` to create an authenticated invoice and submit a TRON transaction hash. The app uses Supabase Edge Functions and manual administrator verification; this static page does not create orders, inspect the blockchain, or grant access. USDT on TRON (TRC20) is the wallet payment method. PayHero and card payments are marked Coming soon.
+Pricing is displayed in USD. Customers choose a monthly or annual package, then continue to the authenticated portal at `https://portal.arcadefx.live/account/subscription`. The selected plan slug is carried to the portal, where authentication continues back to that plan before a server-validated invoice is created. Customers can submit a TRON transaction hash for administrator verification; this static page does not create invoices, inspect the blockchain, or grant access. USDT on TRON (TRC20) is the available wallet payment method. Mobile money and card payments are marked Coming soon.
 
 For the current deployment steps, see [the root deployment guide](https://github.com/gackstone/Institutional-EA/blob/main/docs/DIRECT_USDT_TRON_PAYMENT_DEPLOYMENT.md). Do not deploy the retired landing-page checkout functions or configure TronGrid/PayHero credentials.
 
