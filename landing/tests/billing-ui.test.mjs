@@ -20,8 +20,27 @@ test("pricing lists subscription packages and directs customers to registration"
   assert.doesNotMatch(packages, /AVAILABLE|COMING SOON/);
   assert.match(html, /30 days of access/);
   assert.match(html, /https:\/\/portal\.arcadefx\.live\/register/);
+  assert.match(html, /Proceed to Registration/);
+  assert.match(html, /js\/pricing-checkout\.js/);
+  const checkoutScript = read("js/pricing-checkout.js");
+  assert.match(checkoutScript, /window\.IEARegistration\.url/);
+  assert.doesNotMatch(checkoutScript, /account\/subscription|payment_method/);
   assert.doesNotMatch(html, /Admin verification required/);
   assert.doesNotMatch(html, /instant TXID verify|id="create-order-form"|js\/billing\.js|js\/billing-config\.js/);
+});
+
+test("pricing checkout stays on the registration URL for either selected package", async () => {
+  const vm = await import("node:vm");
+  const script = read("js/pricing-checkout.js");
+  const link = { href: "", listeners: {}, addEventListener(type, callback) { this.listeners[type] = callback; } };
+  const status = { textContent: "" };
+  const document = {
+    getElementById(id) { return id === "secure-checkout-link" ? link : status; },
+  };
+  vm.runInNewContext(script, { document, window: { IEARegistration: { url: "https://portal.arcadefx.live/register" } } });
+  assert.equal(link.href, "https://portal.arcadefx.live/register");
+  link.listeners.click();
+  assert.match(status.textContent, /registration portal/);
 });
 
 test("mobile money and card remain Coming soon while Binance USDT TRC20 is available", () => {
@@ -38,7 +57,10 @@ test("retired billing endpoints reject legacy order and gateway requests", () =>
   for (const name of ["create-order", "check-payment", "create-mobile-order", "payhero-callback", "payhero-status", "billing-config"]) {
     assert.match(read(`supabase/functions/${name}/index.ts`), /retiredCheckout/);
   }
-  assert.match(read("supabase/functions/_shared/retired-checkout.ts"), /status: 410/);
+  const retiredCheckout = read("supabase/functions/_shared/retired-checkout.ts");
+  assert.match(retiredCheckout, /status: 410/);
+  assert.match(retiredCheckout, /https:\/\/portal\.arcadefx\.live\/account\/subscription/);
+  assert.doesNotMatch(retiredCheckout, /https:\/\/arcadefx\.live\/account\/subscription/);
 });
 
 test("all public platform installer links route to registration", () => {
