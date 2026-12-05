@@ -6,6 +6,7 @@
 const STATIC_LINKS = {
   whatsapp: "https://wa.me/254712052104",
 };
+const REGISTRATION_URL = window.IEARegistration.url;
 
 const PLATFORM_KEYS = ["windows", "macos", "android", "ios"];
 
@@ -83,12 +84,12 @@ const PLATFORM_EXT_LABELS = {
   function setPlatformsLoading() {
     PLATFORM_KEYS.forEach((platform) => {
       document.querySelectorAll(`[data-link="${platform}"]`).forEach((el) => {
-        el.removeAttribute("href");
-        el.setAttribute("aria-disabled", "true");
-        el.setAttribute("aria-busy", "true");
-        el.setAttribute("tabindex", "-1");
-        el.classList.add("is-disabled", "is-loading");
-        el.classList.remove("is-detected-os");
+        el.setAttribute("href", REGISTRATION_URL);
+        el.removeAttribute("download");
+        el.removeAttribute("aria-disabled");
+        el.removeAttribute("aria-busy");
+        el.removeAttribute("tabindex");
+        el.classList.remove("is-disabled", "is-loading", "is-paywalled");
       });
     });
   }
@@ -105,23 +106,21 @@ const PLATFORM_EXT_LABELS = {
     PLATFORM_KEYS.forEach((platform) => {
       const releaseEntry = platforms[platform] || { available: false, url: null, name: null, size: null };
       const configured = downloadConfig && downloadConfig[platform];
-      const entry = configured
-        ? {
-            ...releaseEntry,
-            available: true,
-            url: configured.url,
-            name: configured.assetName,
-            tagName: configured.tag,
-            version: configured.version,
-          }
-        : releaseEntry;
+      const entry = {
+        ...releaseEntry,
+        available: true,
+        url: REGISTRATION_URL,
+        name: (configured && configured.assetName) || platform,
+        tagName: (configured && configured.tag) || (release && release.tagName) || "",
+        version: configured && configured.version,
+      };
       const isAvailable = Boolean(entry.available && entry.url);
       activePlatformUrls[platform] = isAvailable ? entry.url : null;
 
       if (platform === "windows" && window.IEAPaywall) {
         activePlatformUrls.windows = null;
         document.querySelectorAll('[data-link="windows"]').forEach((el) => {
-          el.setAttribute("href", "/pricing");
+          el.setAttribute("href", REGISTRATION_URL);
           el.removeAttribute("target");
           el.removeAttribute("rel");
           el.removeAttribute("download");
@@ -129,7 +128,7 @@ const PLATFORM_EXT_LABELS = {
           el.removeAttribute("aria-disabled");
           el.removeAttribute("tabindex");
           el.classList.remove("is-disabled", "is-loading");
-          el.classList.add("is-paywalled");
+          el.classList.remove("is-paywalled");
         });
         return;
       }
@@ -141,11 +140,9 @@ const PLATFORM_EXT_LABELS = {
 
         if (isAvailable) {
           el.setAttribute("href", entry.url);
-          if (platform === "android") {
-            el.setAttribute("download", entry.name);
-          }
-          el.setAttribute("target", "_blank");
-          el.setAttribute("rel", "noopener noreferrer");
+          el.removeAttribute("download");
+          el.removeAttribute("target");
+          el.removeAttribute("rel");
           el.removeAttribute("aria-disabled");
           el.removeAttribute("tabindex");
           el.classList.remove("is-disabled");
@@ -249,8 +246,8 @@ const PLATFORM_EXT_LABELS = {
       if (payload.source === "direct-fallback") {
         text.textContent =
           payload.fallbackReason === "RATE_LIMITED"
-            ? "Direct GitHub downloads · Live version check rate-limited"
-            : "Direct GitHub downloads · Live version check temporarily unavailable";
+            ? "Registration portal · Live version check rate-limited"
+            : "Registration portal · Live version check temporarily unavailable";
         statusEl.appendChild(text);
 
         if (payload.checksumsUrl) {

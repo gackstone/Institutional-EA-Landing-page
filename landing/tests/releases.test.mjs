@@ -283,8 +283,9 @@ test("landing/index.html and landing/js/main.js contain no hardcoded releases/la
   assert.equal(html.includes("android-install-note"), false);
   assert.match(html, /data-download-version="windows"/);
   assert.match(html, /data-download-version="android"/);
-  assert.match(mainJs, /el\.setAttribute\("download", entry\.name\)/);
-  assert.match(mainJs, /el\.setAttribute\("rel", "noopener noreferrer"\)/);
+  assert.match(mainJs, /el\.setAttribute\("href", REGISTRATION_URL\)/);
+  assert.doesNotMatch(mainJs, /el\.setAttribute\("download", entry\.name\)/);
+  assert.match(mainJs, /el\.removeAttribute\("rel"\)/);
 });
 
 test("Windows SmartScreen help config flag and markup are wired without hardcoded release URLs", () => {
